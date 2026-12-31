@@ -2,7 +2,19 @@ document.addEventListener("DOMContentLoaded", () => {
   const statusEl = document.getElementById("status");
   const gridEl = document.getElementById("wish-grid");
 
+  const tabs = [...document.querySelectorAll(".tab")];
+
   let wishes = [];
+  let loaded = false;
+  let year = 2026;
+
+  // どの年の誕生日あてか。1月に遅れて届いた分は前の年に入れる(日本時間)
+  const yearOf = (createdAt) => {
+    if (typeof createdAt?.toDate !== "function") return 2026;
+    const d = new Date(createdAt.toDate().getTime() + 9 * 60 * 60 * 1000);
+    const y = d.getUTCMonth() === 0 ? d.getUTCFullYear() - 1 : d.getUTCFullYear();
+    return y <= 2025 ? 2025 : 2026;
+  };
 
   const setStatus = (message, isError = false) => {
     if (!statusEl) return;
@@ -18,7 +30,8 @@ document.addEventListener("DOMContentLoaded", () => {
     return {
       id: entry.id || `wish-${index}`,
       text,
-      name
+      name,
+      year: yearOf(entry.createdAt)
     };
   };
 
@@ -42,7 +55,9 @@ document.addEventListener("DOMContentLoaded", () => {
     if (!gridEl) return;
     gridEl.innerHTML = "";
 
-    if (!wishes.length) {
+    const shown = wishes.filter((wish) => wish.year === year);
+
+    if (!shown.length) {
       const empty = document.createElement("div");
       empty.className = "empty";
       empty.textContent = "まだカードがありません。";
@@ -50,10 +65,19 @@ document.addEventListener("DOMContentLoaded", () => {
       return;
     }
 
-    wishes.forEach((wish) => {
+    shown.forEach((wish) => {
       gridEl.appendChild(createCard(wish));
     });
   };
+
+  tabs.forEach((tab) => {
+    tab.addEventListener("click", () => {
+      year = Number(tab.dataset.year);
+      tabs.forEach((t) => t.setAttribute("aria-selected", String(t === tab)));
+      gridEl?.setAttribute("aria-labelledby", tab.id);
+      if (loaded) renderGrid();
+    });
+  });
 
   const fetchWishes = async () => {
     setStatus("読み込み中…");
@@ -62,12 +86,12 @@ document.addEventListener("DOMContentLoaded", () => {
 
     try {
       let raw = [];
-      if (typeof fetchEntries === "function") {
-        raw = await fetchEntries(200);
-      } else if (window.firebase?.firestore) {
+      if (window.firebase?.firestore) {
         const db = window.firebase.firestore();
-        const snap = await db.collection("comments").orderBy("createdAt", "desc").limit(200).get();
+        const snap = await db.collection("comments").orderBy("createdAt", "desc").get();
         raw = snap.docs.map((doc) => ({ id: doc.id, ...doc.data() }));
+      } else if (typeof fetchEntries === "function") {
+        raw = await fetchEntries(200);
       } else if (typeof fetchLegacy === "function") {
         const texts = await fetchLegacy(200);
         raw = texts.map((text, index) => ({ id: `legacy-${index}`, text, name: "" }));
@@ -77,6 +101,7 @@ document.addEventListener("DOMContentLoaded", () => {
       }
 
       wishes = raw.map((entry, index) => normalizeWish(entry, index)).filter(Boolean);
+      loaded = true;
 
       if (!wishes.length) {
         setStatus("まだカードがありません。", false);

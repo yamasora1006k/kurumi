@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="ja">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <title>つめ！宇都宮來美</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;700&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="2026.css" />
+    <link rel="stylesheet" href="name.css" />
+    <link rel="stylesheet" href="tower.css" />
+    <style>body { margin: 0; background: #fff; }</style>
+    <script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-analytics-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-firestore-compat.js"></script>
+    <script src="../firebase.js"></script>
+  </head>
+  <body data-game="2026tower">
+    <section id="y2026" class="tower" aria-label="つめ！宇都宮來美">
+      <div id="tw"><i id="bl"></i></div>
+      <div id="cu"></div>
+      <div class="h" id="nn"></div>
+      <div class="h" id="tm"></div>
+      <div id="br"><i></i></div>
+      <div id="nm" aria-hidden="true"></div>
+      <div class="h" id="bk"></div>
+      <div class="h" id="ms"></div>
+      <div class="h" id="hint"></div>
+
+      <!-- タイトルは名前の塔と、上のベスト、下のスタートと遊び方だけ。結果は To 2027 と同じ部品 -->
+      <div class="pan" id="st">
+        <p class="lb" id="sb"></p>
+        <button class="go" id="go" type="button">スタート</button>
+        <p id="how"></p>
+      </div>
+      <div class="pan" id="re">
+        <p class="lb" id="rw"></p>
+        <div class="pg"><b id="rs"></b><p id="rb"></p></div>
+        <div class="bt"><div class="go">もう1回</div></div>
+        <button class="go" id="sa" type="button">スコアを記録</button>
+      </div>
+      <a id="rkb" href="../ranking/ranking.html" aria-label="ランキング"><img src="../assets/imgs/crown/Crown.png" alt="" /></a>
+      <button id="snd" type="button" aria-label="音" aria-pressed="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 9.5v5h3.8l5 4.2V5.3l-5 4.2z" fill="currentColor" /><path class="s1" d="M16 9.2a4 4 0 0 1 0 5.6M18.7 6.5a7.8 7.8 0 0 1 0 11" /><path class="s0" d="M16.2 9.6l4.8 4.8M21 9.6l-4.8 4.8" /></svg></button>
+
+      <a id="down" href="../home.html" aria-label="ホームへ"><img src="../assets/imgs/home.png" alt="" /></a>
+    </section>
+
+    <script src="audio.js"></script>
+    <script src="impact.js"></script>
+    <script src="tower-sim.js"></script>
+    <script src="name.js"></script>
+    <script src="rank.js"></script>
+    <script src="tower.js"></script>
+  </body>
+</html>

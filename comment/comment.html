@@ -10,7 +10,7 @@
       href="https://fonts.googleapis.com/css2?family=Manrope:wght@600;700&family=Caveat:wght@600&display=swap"
       rel="stylesheet"
     />
-    <link rel="stylesheet" href="comment.css" />
+    <link rel="stylesheet" href="comment.css?v=3" />
     <script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-app-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-analytics-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-firestore-compat.js"></script>
@@ -26,9 +26,13 @@
     </header>
 
     <main class="page">
-      <section class="cards" id="wish-grid" aria-live="polite"></section>
+      <div class="tabs" role="tablist" aria-label="年">
+        <button class="tab" id="tab-2025" type="button" role="tab" data-year="2025" aria-controls="wish-grid" aria-selected="false">2025</button>
+        <button class="tab" id="tab-2026" type="button" role="tab" data-year="2026" aria-controls="wish-grid" aria-selected="true">2026</button>
+      </div>
+      <section class="cards" id="wish-grid" role="tabpanel" aria-labelledby="tab-2026" aria-live="polite"></section>
     </main>
 
-    <script src="comment.js"></script>
+    <script src="comment.js?v=3"></script>
   </body>
 </html>

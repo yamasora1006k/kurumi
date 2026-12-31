@@ -11,12 +11,13 @@
       rel="stylesheet"
     />
     <link rel="stylesheet" href="KurumiChoice.css" />
+    <link rel="stylesheet" href="../2026/name.css" />
     <script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-app-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-analytics-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-firestore-compat.js"></script>
     <script src="../firebase.js"></script>
   </head>
-  <body>
+  <body data-game="KurumiChoice">
     <a class="kc-home" href="../home.html" aria-label="ホームへ">
       <img src="../assets/imgs/home.png" alt="home" />
     </a>
@@ -65,28 +66,13 @@
         <div class="kc-gameover__title">ゲームオーバー</div>
         <div class="kc-gameover__score" id="final-score">0</div>
         <button class="kc-start kc-gameover__restart" type="button" id="gameover-restart">もう一度</button>
-        <button class="kc-start kc-gameover__save" type="button" id="gameover-save">スコアを記録</button>
+        <button class="kc-start kc-gameover__save" type="button" id="gameover-save" data-save>スコアを記録</button>
       </div>
     </div>
 
-    <div class="save-modal is-hidden" id="save-modal" aria-hidden="true">
-      <div class="save-modal__frame">
-        <input
-          id="save-name-input"
-          class="save-modal__input"
-          type="text"
-          name="save-name"
-          placeholder="名前を入力してね"
-          autocomplete="off"
-          aria-label="名前を入力してね"
-        />
-        <div class="save-modal__actions">
-          <button class="save-modal__cancel" type="button" id="save-name-cancel">キャンセル</button>
-          <button class="save-modal__submit" type="button" id="save-name-submit">完了</button>
-        </div>
-      </div>
-    </div>
-
+    <!-- ランキングの名前と記録は2026と共通 -->
+    <script src="../2026/name.js"></script>
+    <script src="../2026/rank.js"></script>
     <script src="KurumiChoice.js"></script>
   </body>
 </html>

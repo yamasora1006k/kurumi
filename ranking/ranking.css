@@ -82,7 +82,7 @@ body {
 .r-page {
   min-height: 100vh;
   display: grid;
-  grid-template-columns: repeat(2, minmax(280px, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 40px;
   padding: 80px 60px 60px;
   align-items: start;
@@ -188,4 +188,51 @@ body {
   .r-item {
     font-size: 24px;
   }
+}
+
+/* PC: 4つのランキングを、スクロールなしの1画面で見せる */
+@media (min-width: 901px) {
+  .r-page {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 24px;
+    padding: clamp(28px, 7vh, 80px) 40px 16px 76px;
+  }
+  .r-column {
+    max-width: 380px;
+  }
+  .r-title {
+    font-size: clamp(17px, 1.75vw, 28px);
+    margin-bottom: 2vh;
+  }
+  .r-list {
+    gap: 1.2vh;
+  }
+  .r-item {
+    height: 6.6vh;
+    max-height: 56px;
+  }
+  .r-rank {
+    width: 48px;
+    flex: none;
+  }
+  .r-rank img {
+    width: min(46px, 6vh);
+    height: min(46px, 6vh);
+  }
+  .r-name {
+    font-size: min(26px, 3.6vh, 2.1vw);
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
+
+/* 去年の記録の名前につく「2025」 */
+.r-year {
+  flex: none;
+  margin-left: -4px;
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--ink);
 }

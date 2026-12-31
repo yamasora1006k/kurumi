@@ -1,0 +1,16 @@
+/* 2025を上、2026を下に並べる */
+#y2025 { position: relative; }
+/* 王冠(ランキング)は、それぞれの画面の左下に置く */
+#y2025 .ranking-btn { position: absolute; }
+/* 2026へ。2026は下にあるので、下に置く */
+#y2025 .page { padding-bottom: 96px; }
+#to2026 { position: absolute; bottom: 32px; left: 50%; transform: translateX(-50%); z-index: 5; font: inherit; font-size: 16px; font-weight: 700; line-height: 1; color: var(--ink); background: var(--paper); border: 2px solid var(--ink); border-radius: 12px; box-shadow: 0 4px 0 var(--shadow); padding: 10px 16px; cursor: pointer; transition: transform 120ms ease, box-shadow 120ms ease; }
+#to2026:hover { transform: translate(-50%, -2px); box-shadow: 0 7px 0 var(--shadow); }
+#to2026:active { transform: translate(-50%, 0); box-shadow: 0 2px 0 var(--shadow); }
+/* スマホで横にはみ出していたカードを、画面の幅に収める */
+@media (max-width: 640px) {
+  #y2025 .page { padding-bottom: 104px; }
+  #y2025 .main-area { margin-top: 24px; padding-bottom: 32px; }
+  #y2025 .card-wrap { width: 100%; }
+  #y2025 .card { width: 100%; height: auto; aspect-ratio: 380 / 210; }
+}

@@ -11,22 +11,24 @@
       rel="stylesheet"
     />
     <link rel="stylesheet" href="home.css" />
+    <link rel="stylesheet" href="2026/home2026.css" />
+    <link rel="stylesheet" href="2026/name.css" />
+    <link rel="stylesheet" href="years.css" />
     <script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-app-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-analytics-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-firestore-compat.js"></script>
     <script src="firebase.js"></script>
   </head>
   <body>
+    <!-- 上の画面: 2025(去年のページをそのまま) -->
+    <section id="y2025">
+    <button id="to2026" type="button">2026 ↓</button>
     <a class="ranking-btn" href="./ranking/ranking.html" aria-label="ランキング">
       <img src="assets/imgs/crown/Crown.png" alt="ランキング" />
     </a>
     <div class="page">
       <div class="top-row">
-        <div class="stats">
-          <div class="stat"><span class="label" id="label-played">Played:</span> <span id="played-count">3</span></div>
-          <div class="stat"><span class="label" id="label-mystery">??? /</span> <span id="mystery-total">6</span></div>
-          <div class="stat"><span class="label" id="label-today">Today:</span> <span id="today-count">2</span></div>
-        </div>
+        <h1>2025</h1>
         <div class="timeline" aria-hidden="true">
           <div class="timeline-label top" id="start-date">2009 12 / 31</div>
           <div class="timeline-line">
@@ -36,6 +38,7 @@
         </div>
       </div>
 
+      <button class="my-name" type="button" hidden></button>
       <!-- <section class="comment-marquee">
         <div class="comment-marquee__title">HPB Kurumi</div>
         <div class="comment-marquee__box">
@@ -56,7 +59,35 @@
           </a>
         </div>
       </main>
+    </div>
 
+    </section>
+
+    <!-- 下の画面: 2026のホーム。開いたときはここ(years.js)。部品は2025と同じ(home.css)。ゲームは1本ずつ別のページ -->
+    <section id="y2026" aria-label="2026">
+    <a class="ranking-btn" href="./ranking/ranking.html" aria-label="ランキング">
+      <img src="assets/imgs/crown/Crown.png" alt="ランキング" />
+    </a>
+    <div class="page">
+      <h1>2026</h1>
+      <button class="my-name" type="button" hidden></button>
+      <div class="timeline" aria-hidden="true">
+        <div class="timeline-label top">2026 1 / 1</div>
+        <div class="timeline-line">
+          <span class="timeline-arrow"></span>
+        </div>
+        <div class="timeline-label bottom">2027 1 / 1</div>
+      </div>
+      <main class="main-area">
+        <div class="card-wrap">
+          <div class="game-label">＼ つめ！宇都宮來美 ／</div>
+          <a class="card" id="card-tower" href="2026/tower.html" aria-label="つめ！宇都宮來美"></a>
+        </div>
+        <div class="card-wrap">
+          <div class="game-label">＼ To 2027 ／</div>
+          <a class="card" id="card-to2027" href="2026/to2027.html" aria-label="To 2027"></a>
+        </div>
+      </main>
       <footer class="footer">
         <div class="comment-heading">＼ 誕生日メッセージをお願いします！ ／</div>
         <form class="comment-form" id="comment-form">
@@ -80,8 +111,13 @@
         </form>
         <div class="comment-status" id="comment-status" aria-live="polite" style="color: green;"></div>
       </footer>
+      <button id="to2025" type="button">2025 ↑</button>
     </div>
+    </section>
 
     <script src="home.js"></script>
+    <script src="years.js"></script>
+    <script src="2026/name.js"></script>
+    <script src="2026/welcome.js"></script>
   </body>
 </html>

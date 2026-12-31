@@ -1,0 +1,50 @@
+/* 2026のホーム(1画面目)。カードや王冠は home.css のものをそのまま使い、ここは足りない分だけ */
+/* スマホでアドレスバーが縮んでも上の2025がのぞかないよう、いちばん広い高さにする */
+#y2026 { position: relative; min-height: 100vh; min-height: 100lvh; }
+#y2026 .ranking-btn { position: absolute; bottom: calc(32px + 100lvh - 100svh); }
+#y2026 .page { min-height: 100svh; padding-bottom: 28px; }
+#y2025 h1, #y2026 h1 { margin: 0; font-size: 40px; line-height: 1; letter-spacing: 0.02em; }
+#y2026 .main-area { padding: 0; }
+#y2026 .game-label { font-size: 24px; margin-bottom: 0; }
+#y2026 #card-to2027 { background-image: url("thumb-to2027.jpg"); background-position: 50% 42%; }
+#y2026 #card-tower { background-image: url("thumb-tower.jpg"); background-position: 50% 50%; }
+/* 左上の年の下に「NAME: 名前」。2025と2026の両方。押すと変えられる(welcome.js) */
+.my-name { position: absolute; left: 52px; top: 74px; z-index: 5; font: inherit; font-size: 16px; font-weight: 700; line-height: 1.2; color: var(--ink); background: none; border: 0; border-radius: 6px; padding: 10px 0; cursor: pointer; }
+.my-name span { text-decoration: underline; text-underline-offset: 5px; text-decoration-thickness: 2px; }
+.my-name:hover { opacity: 0.6; }
+.my-name:focus-visible { outline: 2px solid rgba(0, 0, 0, 0.3); outline-offset: 3px; }
+@media (max-width: 900px) { .my-name { left: 24px; top: 66px; } }
+/* 誕生日メッセージ。幅が狭いときは、左下の王冠と重ならないように下をあける */
+#y2026 .footer { margin-top: 20px; padding-bottom: 0; }
+@media (max-width: 900px) { #y2026 .page { padding-bottom: calc(104px + 100lvh - 100svh); } }
+/* 2025へ。2025は上にあるので、上に置く */
+#to2025 { position: absolute; top: 24px; left: 50%; transform: translateX(-50%); z-index: 5; font: inherit; font-size: 16px; font-weight: 700; line-height: 1; color: var(--ink); background: var(--paper); border: 2px solid var(--ink); border-radius: 12px; box-shadow: 0 4px 0 var(--shadow); padding: 10px 16px; cursor: pointer; transition: transform 120ms ease, box-shadow 120ms ease; }
+#to2025:hover { transform: translate(-50%, -2px); box-shadow: 0 7px 0 var(--shadow); }
+#to2025:active { transform: translate(-50%, 0); box-shadow: 0 2px 0 var(--shadow); }
+/* スマホの横向き: 2枚を横に並べたまま低くする */
+@media (max-height: 520px) and (min-aspect-ratio: 1/1) {
+  #y2026 .page { padding-top: 18px; }
+  #y2026 .my-name { left: 136px; top: 21px; font-size: 14px; } /* 見出しと重なるので、年の右に */
+  #y2026 .main-area { flex-direction: row; gap: 40px; }
+  #y2026 .card { width: min(36vw, 300px); height: auto; aspect-ratio: 380 / 210; }
+  #y2026 .game-label { font-size: 18px; }
+  #y2026 .timeline { display: none; }
+  #to2025 { top: 16px; }
+}
+/* 小さいスマホの横向き: 長い名前とぶつからないよう、2025へのボタンを右に */
+@media (max-height: 520px) and (min-aspect-ratio: 1/1) and (max-width: 780px) {
+  #to2025 { left: auto; right: 24px; transform: none; }
+  #to2025:hover, #to2025:active { transform: none; }
+}
+@media (max-width: 640px) {
+  #y2026 .card-wrap { width: 100%; }
+  #y2026 .card { width: min(100%, 56svh - 118px); height: auto; aspect-ratio: 380 / 210; }
+  #y2026 .main-area { gap: 14px; margin-top: 0; }
+  #y2026 .footer { margin-top: 8px; }
+  .my-name { position: static; align-self: flex-start; padding: 8px 0; }
+  #y2026 .comment-form { display: flex; flex-wrap: wrap; }
+  #y2026 .comment-name { flex: 1 1 100%; font-size: 16px; }
+  #y2026 .comment-input { flex: 1 1 0; width: auto; min-width: 0; max-width: none; height: 64px; font-size: 16px; }
+  #to2025 { left: auto; right: 24px; transform: none; }
+  #to2025:hover, #to2025:active { transform: none; }
+}

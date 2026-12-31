@@ -87,6 +87,38 @@ a {
   padding: 10px 30px 80px;
 }
 
+/* 年のタブ。選んでいる方だけ枠と影がつく */
+.tabs {
+  display: flex;
+  justify-content: center;
+  gap: 10px;
+  padding-top: 6px;
+}
+
+.tab {
+  padding: 8px 22px;
+  font: inherit;
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 1.2;
+  color: #808080;
+  background: var(--bg);
+  border: 2px solid transparent;
+  border-radius: 12px;
+  cursor: pointer;
+}
+
+.tab[aria-selected="true"] {
+  color: var(--ink);
+  border-color: var(--border);
+  box-shadow: 0 3px 0 var(--border);
+}
+
+.tab:focus-visible {
+  outline: 2px solid rgba(0, 0, 0, 0.3);
+  outline-offset: 3px;
+}
+
 .cards {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));

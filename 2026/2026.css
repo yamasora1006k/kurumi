@@ -1,0 +1,109 @@
+/* To 2027 の画面。ここの指定は #y2026 の中だけに効く */
+@font-face { font-family: "Teachers"; src: url("../assets/fonts/Webfonts/Teachers-Bold.woff2") format("woff2"), url("../assets/fonts/Webfonts/Teachers-Bold.woff") format("woff"); font-weight: 700; }
+#y2026 { position: relative; height: 100vh; height: 100svh; overflow: hidden; background: #F59563; color: #141414; font-family: "Teachers", "M PLUS Rounded 1c", "Hiragino Maru Gothic ProN", sans-serif; font-weight: 700; box-sizing: border-box; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; touch-action: none; }
+#y2026 * { margin: 0; box-sizing: border-box; }
+#y2026 #c {position:absolute;inset:0;width:100%;height:100%;touch-action:none}
+#y2026 .h {position:absolute;pointer-events:none;line-height:1}
+#y2026 #dt {left:calc(max(18px,env(safe-area-inset-left)) + 58px);top:calc(16px + env(safe-area-inset-top));font-size:clamp(38px,11vmin,84px)}
+#y2026 #sc {right:max(18px,env(safe-area-inset-right));top:calc(18px + env(safe-area-inset-top));font-size:clamp(24px,6.6vmin,52px);text-align:right;font-variant-numeric:tabular-nums}
+#y2026 #mu {margin-top:.18em;font-size:1.25em;transform-origin:100% 0}
+#y2026 #z {-webkit-text-stroke:.16em #141414;paint-order:stroke fill;left:0;right:0;top:22%;text-align:center;font-size:min(23vw,25vh);color:#F59563;transform:rotate(-5deg);display:none;white-space:nowrap}
+#y2026 #z.on {display:block;animation:z .62s both}
+@keyframes z {0%{transform:rotate(-5deg) scale(1.5)}14%{transform:rotate(-5deg) scale(1)}72%{transform:rotate(-5deg) scale(1.04);opacity:1}100%{transform:rotate(-5deg) scale(1.35);opacity:0}}
+#y2026 #n {left:0;right:0;top:33%;text-align:center;font-size:clamp(20px,6vmin,44px);opacity:0}
+#y2026 #n.on {animation:n .6s}
+@keyframes n {0%{opacity:1;transform:translateY(14px)}60%{opacity:1}100%{opacity:0;transform:translateY(-16px)}}
+/* 2027年1月1日0:00までの残り。縦は2段、横は1列。数字が動いても幅が変わらないよう、1字ずつ枠に入れる */
+#y2026 #cd {left:0;right:0;top:calc(17% + env(safe-area-inset-top));text-align:center;font-size:min(34vw,21vh);line-height:.95;visibility:hidden}
+#y2026 #cd.on {visibility:visible;animation:cd .28s cubic-bezier(.2,1.6,.4,1)}
+@keyframes cd {0%{transform:scale(.6)}}
+#y2026 #cd small {display:block;font-size:clamp(18px,.2em,40px);line-height:1.2;margin-bottom:.3em}
+#y2026 #cd div {white-space:nowrap}
+#y2026 #cd span {display:inline-block;width:.61em}
+#y2026 #cd .c {width:.28em}
+@media (min-aspect-ratio:1/1) { #y2026 #cd {top:20%;font-size:min(16vw,34vh)} #y2026 #cd div {display:inline-block} #y2026 #cd div:last-child {margin-left:.22em} }
+/* 2027へ白く抜けて着くところ */
+#y2026 #bd {left:0;right:0;top:calc(11% + env(safe-area-inset-top));text-align:center;font-size:min(15.5vw,15vh);line-height:1.12;color:#fff;-webkit-text-stroke:.16em #141414;paint-order:stroke fill;opacity:0;transition:opacity .25s}
+@media (min-aspect-ratio:4/5) { #y2026 #bd {top:17%;font-size:min(9.5vw,15vh);white-space:nowrap} #y2026 #bd br {display:none} }
+#y2026.bd #bd {opacity:1;animation:bd .4s}
+@keyframes bd {0%{transform:scale(1.5) rotate(-4deg)}60%{transform:scale(.97)}}
+#y2026 #wh {position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none;transition:opacity .3s}
+#y2026.ny #wh {opacity:1;transition:opacity .6s}
+#y2026 #hint {left:0;right:0;bottom:calc(9% + env(safe-area-inset-bottom));text-align:center;font-size:clamp(16px,3.6vmin,24px);line-height:1.35}
+#y2026 #hint span {background:#fff;color:#0c0c0c;border:2px solid #0c0c0c;border-radius:12px;box-shadow:0 3px 0 #0c0c0c;padding:.35em .9em .4em;display:inline-block}
+/* タイトルと結果: 2025のホームに合わせる(白い余白、＼ ／の見出し、細い線、白いボタン) */
+#y2026.paper .h {visibility:hidden}
+#y2026 #c {transition:opacity .2s}
+#y2026:has(#re.on) {background:#fff}
+#y2026:has(#re.on) #c {opacity:.13}
+#y2026 .pan {position:absolute;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;text-align:center;line-height:1.2;pointer-events:none;padding:0 24px 64px}
+#y2026 .pan.on {display:flex}
+#y2026 .lb {font-size:20px;letter-spacing:.04em}
+#y2026 .lb::before {content:"＼ "}
+#y2026 .lb::after {content:" ／"}
+#y2026 .pg {display:flex;flex-direction:column;align-items:center;justify-content:center;width:min(100%,380px);height:210px;margin-top:20px;background:#fff;border:3px solid #0c0c0c;border-radius:22px;box-shadow:4px 7px 0 #0c0c0c}
+#y2026 #rs {line-height:1.1;letter-spacing:.01em}
+#y2026 #rb {margin-top:6px;font-size:15px;color:#808080}
+#y2026 #re.on .pg {animation:r .2s}
+@keyframes r {0%{transform:translateY(16px);opacity:0}}
+#y2026 .go,#y2026 #cm {font:inherit;font-size:18px;line-height:1.2;color:#0c0c0c;background:#fff;border:2px solid #0c0c0c;border-radius:12px;box-shadow:0 3px 0 #0c0c0c;padding:12px 26px}
+#y2026 #cm {pointer-events:auto;cursor:pointer;font-size:15px;padding:13px 18px}
+#y2026 .go {margin-top:32px}
+#y2026 #go {pointer-events:auto;cursor:pointer}
+#y2026 .bt {display:flex;align-items:center;justify-content:center;gap:14px;margin-top:32px}
+#y2026 .bt .go {margin:0}
+#y2026 #st .lb {font-size:16px}
+/* 四隅のアイコン: 左上ホーム、右上に音、左下にランキング。大きさと位置は2025のホームボタンに合わせる */
+#y2026 #down,#y2026 #snd,#y2026 #rkb {position:absolute;width:48px;height:48px;display:flex;align-items:center;justify-content:center;padding:6px;border:0;border-radius:12px;background:none;color:#0c0c0c;font:inherit;text-decoration:none;cursor:pointer}
+#y2026 #down {left:max(18px,env(safe-area-inset-left));top:calc(18px + env(safe-area-inset-top))}
+#y2026 #snd {right:max(18px,env(safe-area-inset-right));top:calc(18px + env(safe-area-inset-top))}
+#y2026 #rkb {left:max(18px,env(safe-area-inset-left));bottom:calc(18px + env(safe-area-inset-bottom))}
+#y2026 #down img,#y2026 #rkb img,#y2026 #snd svg {width:100%;height:100%;object-fit:contain}
+#y2026 #down:focus-visible,#y2026 #snd:focus-visible,#y2026 #rkb:focus-visible {outline:2px solid rgba(0,0,0,.2)}
+#y2026 #snd .s0,#y2026 #snd[aria-pressed="false"] .s1 {display:none}
+#y2026 #snd[aria-pressed="false"] .s0 {display:inline}
+/* 遊んでいる間はホームだけ残す。日付や段数はその右に並べる */
+#y2026.playing #snd,#y2026.playing #rkb {display:none}
+#y2026.iv #down {color:#fff}
+#y2026.iv #down img {filter:invert(1)}
+@media (hover:hover) { #y2026 #down::after,#y2026 #rkb::after {position:absolute;white-space:nowrap;font-size:12px;opacity:0;transition:opacity .12s} #y2026 #down::after {content:"ホームへ！"} #y2026 #rkb::after {content:"ランキング"} #y2026 #down:hover img,#y2026 #rkb:hover img {opacity:0} #y2026 #down:hover::after,#y2026 #rkb:hover::after {opacity:1} }
+/* 遊び方。「つめ！宇都宮來美」のタイトルにだけ小さく */
+#y2026 #how {margin-top:22px;font-size:13px;font-weight:500;line-height:1.7;color:#808080}
+/* To 2027のタイトル: 2027の円の上にベスト(高さは2026.jsが円に合わせる)、いちばん下にボタン */
+#y2026.roll #sb {position:absolute;left:0;right:0;top:0;transform:translateY(calc(-100% - 14px))}
+#y2026.roll #st .go {position:absolute;margin:0;bottom:calc(24px + env(safe-area-inset-bottom))}
+/* 小さい画面で黒いマスに重なっても見えるように */
+#y2026 #rkb img {filter:drop-shadow(0 0 1px #fff) drop-shadow(0 0 1px #fff)}
+@media (max-height:450px) { #y2026 #how {font-size:11px} }
+#y2026.iv #dt,#y2026.iv #sc,#y2026.iv #n {color:#fff}
+/* 記録をのせる: 名前がまだの人は2025と同じボタン(#sa)、ある人は「○○ でのせます」の1行(#ra)。窓と1行は name.css、中身は rank.js */
+#y2026 #re .pg {pointer-events:auto}
+#y2026 #sa {margin-top:18px;pointer-events:auto;cursor:pointer}
+/* スマホの横向き */
+@media (max-height:450px) { #y2026 #re {padding-bottom:52px} #y2026 #re .pg {height:112px;margin-top:10px} #y2026 #re #rs {font-size:46px !important} #y2026 .bt {margin-top:16px} #y2026 .go {padding:8px 20px} #y2026 #cm {padding:9px 14px} #y2026 #sa,#y2026 #ra {margin-top:10px} }
+
+
+/* 日付を拾ったときのスコアと輪 */
+#y2026 #sv { transform-origin:100% 0; }
+#y2026 .spray { position:absolute; pointer-events:none; width:0; height:0; }
+#y2026 .spray i { position:absolute; display:block; opacity:0; }
+#y2026 .spray .ring {
+  width:2em; height:2em; top:-1em; left:-1em; border-radius:50%;
+  border:max(2px,.044em) solid #fff; box-shadow:0 0 0 max(1.5px,.014em) #141414;
+}
+#y2026 .spray .rim { border-color:#F59563; }
+#y2026 .spray .chip {
+  width:.15em; height:.059em; left:-.075em; top:-.0295em; border-radius:.022em;
+  background:#141414;
+}
+#y2026 .spray .chip:nth-child(odd) { background:#fff; box-shadow:0 0 0 max(1px,.012em) #141414; }
+#y2026 .spray .chip:nth-child(4n) { background:#F59563; box-shadow:0 0 0 max(1px,.012em) #141414; }
+#y2026 .spray .glint {
+  width:.21em; height:.21em; left:-.105em; top:-.105em; background:#141414;
+  clip-path:polygon(50% 0,63% 36%,100% 50%,63% 64%,50% 100%,37% 64%,0 50%,37% 36%);
+}
+#y2026 .spray .glint::before { content:""; position:absolute; inset:.028em; background:#fff; clip-path:inherit; }
+#y2026 .spray .glint:nth-child(even)::before { background:#F59563; }
+#y2026.night #dt,#y2026.night #sc,#y2026.night #n {color:#fff}
+#y2026.night #down img {filter:invert(1)}
+#y2026 #dt::after {content:attr(data-note);display:block;margin-top:.38em;white-space:pre;font-size:clamp(12px,2.7vmin,20px)}

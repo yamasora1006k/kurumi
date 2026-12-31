@@ -1,0 +1,73 @@
+/* 「つめ！宇都宮來美」の画面。タイトル、結果、四隅のアイコンは 2026.css のものを使い、ここは足りない分だけ */
+#y2026.tower { --b: min(92px, 21vw, 13svh); background: #fff; }
+#y2026.tower i { font-style: normal; }
+#y2026 #tw { position: absolute; left: 50%; bottom: 20%; width: 0; height: 0; transition: transform .22s cubic-bezier(.2,.8,.3,1); }
+#y2026 .bk { position: absolute; width: var(--b); height: var(--b); margin-left: calc(var(--b) / -2); display: flex; align-items: center; justify-content: center; background: #fff; border: 3px solid #0c0c0c; border-radius: calc(var(--b) * .22); box-shadow: 4px 6px 0 #0c0c0c; font-family: "M PLUS Rounded 1c", "Hiragino Maru Gothic ProN", sans-serif; font-size: calc(var(--b) * .58); line-height: 1; }
+#y2026 .bk.o { background: #F59563; }
+#y2026 #cu { position: absolute; left: 50%; top: calc(27% - var(--b) / 2); width: 0; height: 0; z-index: 3; visibility: hidden; }
+#y2026 #cu.on { visibility: visible; }
+#y2026 #cu .bk { animation: cu .1s; }
+@keyframes cu { 0% { transform: translateY(-50%) scale(.7); opacity: 0; } }
+/* 自分の最高記録の高さ */
+#y2026 #bl { position: absolute; left: -50vw; width: 100vw; border-top: 2px dashed #cfcfcf; color: #808080; font-size: 13px; padding: 3px 18px; }
+#y2026 #nn { left: calc(max(18px, env(safe-area-inset-left)) + 58px); top: calc(16px + env(safe-area-inset-top)); font-size: clamp(28px, 7vmin, 46px); }
+#y2026 #tm { right: max(20px, env(safe-area-inset-right)); top: calc(16px + env(safe-area-inset-top)); font-size: clamp(28px, 7vmin, 46px); font-variant-numeric: tabular-nums; }
+#y2026 #br { position: absolute; left: calc(max(18px, env(safe-area-inset-left)) + 58px); right: max(20px, env(safe-area-inset-right)); top: calc(26px + clamp(28px, 7vmin, 46px) + env(safe-area-inset-top)); height: 8px; border-radius: 4px; background: #eee; overflow: hidden; }
+#y2026 #br i { display: block; height: 100%; border-radius: 4px; background: #F59563; transform-origin: 0 0; }
+/* 名前がそろって戻った秒数。残り時間のすぐ下に出す */
+#y2026 #bk { right: max(20px, env(safe-area-inset-right)); top: calc(46px + clamp(28px, 7vmin, 46px) + env(safe-area-inset-top)); font-size: clamp(26px, 7vmin, 44px); color: #F59563; opacity: 0; z-index: 2; }
+#y2026 #bk.on { animation: bk 1.1s; }
+@keyframes bk { 0%, 72% { opacity:1; } 100% { opacity:0; } }
+/* 名前のどこまで積んだか */
+#y2026 #nm { position: absolute; left: 0; right: 0; top: calc(16px + env(safe-area-inset-top)); display: flex; justify-content: center; gap: .12em; font-size: clamp(18px, 5vmin, 32px); line-height: 1.4; color: #cfcfcf; }
+#y2026 #nm .d { color: #0c0c0c; }
+/* 幅のせまい画面では段数と重なるので、時間の棒の下に置く */
+@media (max-width: 480px) { #y2026 #nm { top: calc(44px + clamp(28px, 7vmin, 46px) + env(safe-area-inset-top)); } }
+#y2026 #ms { left: 0; right: 0; top: 40%; text-align: center; font-size: min(15vw, 13vh); z-index: 2; opacity: 0; -webkit-text-stroke: .14em #fff; paint-order: stroke fill; }
+#y2026 #ms.on { animation: ms .8s; }
+#y2026 #ms.s { font-size: min(12vw, 10vh); }
+@keyframes ms { 0% { opacity: 1; transform: scale(1.5); } 18% { transform: none; } 75% { opacity: 1; } 100% { opacity: 0; transform: translateY(-20px); } }
+#y2026.tower.shake #tw, #y2026.tower.shake #cu { animation: sk .3s; }
+@keyframes sk { 20% { margin-left: -12px; } 45% { margin-left: 10px; } 70% { margin-left: -5px; } }
+#y2026.tower #br, #y2026.tower #nm, #y2026.tower #bl { display: none; }
+#y2026.tower.playing #br, #y2026.tower.playing #bl.on { display: block; }
+#y2026.tower.playing #nm { display: flex; }
+#y2026:has(#re.on) #tw { opacity: .13; }
+/* タイトル: 5段の名前のすぐ上にベスト、下にスタートと遊び方。下に場所がいるので、塔は遊ぶときより少し小さく、上に置く */
+#y2026.tower:has(#st.on) { --b: min(92px, 21vw, 11svh); }
+#y2026.tower:has(#st.on) #tw { bottom: 26%; transition: none; }
+#y2026.tower #st { justify-content: flex-start; padding: calc(74svh + 18px) 0 0; }
+#y2026.tower #sb { position: absolute; left: 0; right: 0; bottom: calc(26% + var(--b) * 5 + 16px); }
+#y2026.tower #go { margin: 0; }
+#y2026.tower #how { margin-top: 14px; line-height: 1.5; }
+@media (min-aspect-ratio: 1/1) { #y2026 #cu { top: calc(31% - var(--b) / 2); } }
+@media (min-aspect-ratio: 1/1) and (max-height: 450px) { #y2026 #cu { top: calc(38% - var(--b) / 2); } }
+
+/* ボーナスの5音。次の候補と塔の間に、左からひと文字ずつ押す。 */
+#y2026 #tw.bonus { transition-duration: .069s; }
+#y2026 #tw .bk.o { transform-origin:50% 100%; }
+#y2026 #nm .lit { color:#F59563; }
+#y2026 #nn { transform-origin:0 50%; }
+#y2026 #ms.name {
+  top:37%; font-size:min(11.4vw,8.1svh); opacity:1;
+  display:flex; justify-content:center; gap:.075em;
+  -webkit-text-stroke:.105em #141414;
+}
+#y2026 #ms.name i {
+  opacity:0; color:#fff; text-shadow:.03em .075em 0 #141414;
+  paint-order:stroke fill; transform-origin:50% 72%;
+}
+#y2026 #ms.name i.ink { opacity:1; }
+#y2026 #ms.name.out { opacity:0; }
+@media (min-aspect-ratio:1/1) {
+  #y2026 #ms.name { top:40%; font-size:9svh; }
+}
+@media (min-aspect-ratio:1/1) and (max-height:450px) {
+  #y2026 #ms.name { top:46%; font-size:6svh; }
+}
+@media (max-width:480px) {
+  #y2026 #bk { font-size: min(5.3vw,26px); }
+}
+@media (prefers-reduced-motion:reduce) {
+  #y2026 #tw, #y2026 #tw.bonus { transition:none; }
+}

@@ -14,12 +14,7 @@ document.addEventListener("DOMContentLoaded", () => {
   const restartBtn = document.getElementById("restart-button");
   const finalScoreEl = document.getElementById("final-score");
   const gameoverBoard = document.getElementById("gameover-board");
-  const saveScoreBtn = document.getElementById("save-score-button");
   const footerEl = document.querySelector(".y-footer");
-  const modal = document.getElementById("save-modal");
-  const modalInput = document.getElementById("save-name-input");
-  const modalSubmit = document.getElementById("save-name-submit");
-  const modalCancel = document.getElementById("save-name-cancel");
 
   const footerMessages = [
     "＼ 次の平方年は2116年！ ／",
@@ -300,6 +295,7 @@ document.addEventListener("DOMContentLoaded", () => {
   };
 
   const startGame = () => {
+    Rank.close();
     selection?.classList.add("is-hidden");
     game?.classList.remove("is-hidden");
     gameover?.classList.add("is-hidden");
@@ -331,41 +327,7 @@ document.addEventListener("DOMContentLoaded", () => {
     if (finalScoreEl) finalScoreEl.textContent = String(score);
     renderGameoverBoard();
     gameover?.classList.remove("is-hidden");
-  };
-
-  const closeSaveModal = () => {
-    modal?.classList.add("is-hidden");
-    if (modal) modal.setAttribute("aria-hidden", "true");
-  };
-
-  const openSaveModal = () => {
-    if (!modal || !modalInput) return;
-    modal.classList.remove("is-hidden");
-    modal.setAttribute("aria-hidden", "false");
-    modalInput.value = "";
-    modalInput.focus();
-  };
-
-  const submitSave = async () => {
-    if (!modalInput) return;
-    const trimmed = modalInput.value.trim();
-    if (!trimmed) return;
-    const fn = window.firebaseAddRanking;
-    if (typeof fn !== "function") {
-      alert("スコア記録ができません（Firebase未準備）");
-      return;
-    }
-    try {
-      await fn({ name: trimmed, score, game: "2025" });
-      closeSaveModal();
-      alert("スコアを記録しました");
-      window.location.href = "../ranking/ranking.html";
-    } catch (err) {
-      console.error(err);
-      alert("記録に失敗しました");
-    } finally {
-      window.scrollTo(0, 0);
-    }
+    Rank.result(score);
   };
 
   if (part202 && part5) {
@@ -377,17 +339,6 @@ document.addEventListener("DOMContentLoaded", () => {
 
   startBtn?.addEventListener("click", startGame);
   restartBtn?.addEventListener("click", startGame);
-  saveScoreBtn?.addEventListener("click", openSaveModal);
-  modalSubmit?.addEventListener("click", submitSave);
-  modalCancel?.addEventListener("click", closeSaveModal);
-  modalInput?.addEventListener("keydown", (e) => {
-    if (e.key === "Enter") {
-      e.preventDefault();
-      submitSave();
-    } else if (e.key === "Escape") {
-      closeSaveModal();
-    }
-  });
 
   if (footerEl && footerMessages.length) {
     footerEl.textContent = pickRandom(footerMessages);

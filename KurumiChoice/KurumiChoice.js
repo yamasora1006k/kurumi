@@ -89,6 +89,7 @@ const endGame = (reason) => {
   }
 
   renderGameoverRain(score);
+  Rank.result(score);
 };
 
 const startTimer = () => {
@@ -230,6 +231,7 @@ const handleChoice = (direction) => {
 };
 
 const startGame = () => {
+  Rank.close();
   const selection = qs("selection-screen");
   const game = qs("game-screen");
   const gameover = qs("gameover-screen");
@@ -265,15 +267,6 @@ const wireGameControls = () => {
   els.leftBtn?.addEventListener("click", () => handleChoice("left"));
   els.rightBtn?.addEventListener("click", () => handleChoice("right"));
   els.gameoverRestart?.addEventListener("click", startGame);
-  els.gameoverSave?.addEventListener("click", () => {
-    const modal = qs("save-modal");
-    const input = qs("save-name-input");
-    if (!modal || !input) return;
-    modal.classList.remove("is-hidden");
-    modal.setAttribute("aria-hidden", "false");
-    input.value = "";
-    input.focus();
-  });
 
   document.addEventListener("keydown", (event) => {
     if (!gameActive) return;
@@ -326,53 +319,9 @@ document.addEventListener("DOMContentLoaded", () => {
   els.bonus = qs("game-bonus");
   els.bonusImg = qs("game-bonus-img");
   els.gameoverRain = qs("gameover-rain");
-  els.gameoverSave = qs("gameover-save");
-  els.saveModal = qs("save-modal");
-  els.saveInput = qs("save-name-input");
-  els.saveSubmit = qs("save-name-submit");
-  els.saveCancel = qs("save-name-cancel");
 
   updateSelectionView();
   wireGameControls();
-
-  const closeSaveModal = () => {
-    if (!els.saveModal) return;
-    els.saveModal.classList.add("is-hidden");
-    els.saveModal.setAttribute("aria-hidden", "true");
-  };
-
-  const submitSave = async () => {
-    if (!els.saveInput) return;
-    const trimmed = els.saveInput.value.trim();
-    if (!trimmed) return;
-    const fn = window.firebaseAddRanking;
-    if (typeof fn !== "function") {
-      alert("スコア記録ができません（Firebase未準備）");
-      return;
-    }
-    try {
-      await fn({ name: trimmed, score, game: "KurumiChoice" });
-      closeSaveModal();
-      alert("スコアを記録しました");
-      window.location.href = "../ranking/ranking.html";
-    } catch (err) {
-      console.error(err);
-      alert("記録に失敗しました");
-    } finally {
-      window.scrollTo(0, 0);
-    }
-  };
-
-  els.saveSubmit?.addEventListener("click", submitSave);
-  els.saveCancel?.addEventListener("click", closeSaveModal);
-  els.saveInput?.addEventListener("keydown", (e) => {
-    if (e.key === "Enter") {
-      e.preventDefault();
-      submitSave();
-    } else if (e.key === "Escape") {
-      closeSaveModal();
-    }
-  });
 
   qs("start-button")?.addEventListener("click", startGame);
 });

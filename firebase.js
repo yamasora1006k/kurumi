@@ -39,41 +39,92 @@
     return docRef.id;
   };
 
-  const addRanking = async ({ name, score, game }) => {
+  // from は、名前を変えて記録を引きついだときの、前の名前
+  const addRanking = async ({ name, score, game, from }) => {
     const col = db.collection("ranking");
     const docRef = await col.add({
       name: name || "名無し",
       score: Number(score) || 0,
       game: game || "unknown",
+      ...(from ? { from } : {}),
       createdAt: firebase.firestore.FieldValue.serverTimestamp()
     });
     return docRef.id;
   };
 
+  // 名前の登録(6桁の数字)ができる前の、2025の2つのゲームの記録。だれでも名のれた頃のものなので、
+  // 「くるみ 2025」のように後ろに2025をつけて、いま登録する名前と分ける。保存してあるデータは変えない
+  const NAMES_SINCE = Date.parse("2026-12-31T12:33:00+09:00");
+  const withYear = (d) =>
+    ["2025", "KurumiChoice"].includes(d.game) && d.createdAt?.toMillis?.() < NAMES_SINCE
+      ? { ...d, name: `${d.name || "名無し"} 2025` }
+      : d;
+
+  // 名前を変えた人の、それまでの記録(前の名前のもの)を外す。最高点は新しい名前の記録に引きついである。
+  // 消すことはできない決まりなので、読むときに古い順にたどる。前の名前であとからのせた記録は残る
+  const withoutMoved = (list) => {
+    const time = (d) => d.createdAt?.toMillis?.() ?? Infinity;
+    return [...list]
+      .sort((a, b) => time(a) - time(b))
+      .reduce((kept, d) => [...(d.from ? kept.filter((k) => k.name !== d.from) : kept), d], []);
+  };
+
   const getRanking = async (game, limitCount = 5) => {
     const snap = await db.collection("ranking").get();
-    const filtered = snap.docs
+    const filtered = withoutMoved(snap.docs
       .map((d) => ({ id: d.id, ...d.data() }))
-      .filter((d) => d.game === game);
+      .filter((d) => d.game === game)
+      .map(withYear));
     filtered.sort((a, b) => (Number(b.score) || 0) - (Number(a.score) || 0));
     return filtered.slice(0, limitCount);
   };
 
-  const getComments = async (limitCount = 30) => {
+  // 名前の登録。まだ誰も使っていなければ登録して null、使われていれば登録済みの中身を返す(上書きはしない)
+  const claimName = ({ id, name, salt, hash }) => {
+    const ref = db.collection("names").doc(id);
+    return db.runTransaction(async (tx) => {
+      const snap = await tx.get(ref);
+      if (snap.exists) return snap.data();
+      tx.set(ref, { name, salt, hash, createdAt: firebase.firestore.FieldValue.serverTimestamp() });
+      return null;
+    });
+  };
+
+  const buildCommentsQuery = (limitCount) =>
+    db.collection("comments").orderBy("createdAt", "desc").limit(limitCount);
+
+  const normalizeComment = (doc) => {
+    const data = doc.data() || {};
+    const text = typeof data.text === "string" ? data.text.trim() : "";
+    if (!text) return null;
+    const name = typeof data.name === "string" ? data.name.trim() : "";
+    return {
+      id: doc.id,
+      text,
+      name: name || "名無し",
+      createdAt: data.createdAt || null
+    };
+  };
+
+  const getCommentEntries = async (limitCount = 30) => {
     try {
-      const snap = await db.collection("comments").orderBy("createdAt", "desc").limit(limitCount).get();
-      return snap.docs
-        .map((d) => ({ id: d.id, ...d.data() }))
-        .filter((d) => typeof d.text === "string" && d.text.trim() !== "")
-        .map((d) => d.text.trim());
+      const snap = await buildCommentsQuery(limitCount).get();
+      return snap.docs.map((doc) => normalizeComment(doc)).filter(Boolean);
     } catch (err) {
       console.error("comments fetch failed", err);
       return [];
     }
   };
 
+  const getComments = async (limitCount = 30) => {
+    const entries = await getCommentEntries(limitCount);
+    return entries.map((d) => d.text);
+  };
+
   window.firebaseAddComment = addComment;
   window.firebaseAddRanking = addRanking;
   window.firebaseGetRanking = getRanking;
+  window.firebaseClaimName = claimName;
   window.firebaseGetComments = getComments;
+  window.firebaseGetCommentEntries = getCommentEntries;
 })();
