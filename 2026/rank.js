@@ -4,24 +4,24 @@ const Rank = (() => {
   const GAME = document.body.dataset.game || '2026', WAIT = 8000, save = document.querySelector('#sa, [data-save]');
   save.insertAdjacentHTML('afterend', '<div id="ra" aria-live="polite"><span></span><button type="button">のせない</button></div>');
   const row = document.getElementById('ra'), text = row.querySelector('span'), no = row.querySelector('button');
-  let score = 0, rec = null, timer = 0, turn = 0;
+  let score = 0, run, rec = null, timer = 0, turn = 0;
   const show = (t, b) => { text.replaceChildren(...[].concat(t)); no.style.display = b ? '' : 'none'; row.style.display = t ? '' : 'none'; };
   const commit = async () => { if (!rec) return; clearTimeout(timer); const r = rec, my = turn, say = t => my === turn && show(t); rec = null; say('のせています…');
     try { await Name.send(r); } catch (e) { console.warn(e); say('つながらないので、あとでのせます'); return; }
     try { say(await Name.place(r) + '位にのせました'); } catch (e) { say('ランキングにのせました'); } };
   // 名前を押すと変えられる(友達に貸したとき用)。窓が開いている間は待つ
-  const rename = () => { const r = rec; if (!r) return; clearTimeout(timer); Name.ask({ guest:true, title:'名前を変える', text:'ほかの人に代わったとき用です。いままでの記録は、前の名前のまま残ります。', hint:'数字は今までと同じで大丈夫です。', cancel:() => { timer = setTimeout(commit, WAIT); }, done:async n => { drop(r); if (Name.lend) Name.lend(n, GAME, r.score); else Name.set(n); const my = turn; await Name.sync(n, GAME); if (my === turn) result(score); } }); };
+  const rename = () => { const r = rec; if (!r) return; clearTimeout(timer); Name.ask({ guest:true, title:'名前を変える', text:'ほかの人に代わったとき用です。いままでの記録は、前の名前のまま残ります。', hint:'数字は今までと同じで大丈夫です。', cancel:() => { timer = setTimeout(commit, WAIT); }, done:async n => { drop(r); if (Name.lend) Name.lend(n, GAME, r.score); else Name.set(n); const my = turn; await Name.sync(n, GAME); if (my === turn) result(score, run); } }); };
   const drop = r => { rec = null; Name.unhold(r); };
-  function result(s) { turn++; score = s; rec = null; clearTimeout(timer); show(''); const name = Name.get(); save.style.display = s > 0 && !name ? '' : 'none'; if (!name || !(s > 0)) return;
-    const r = { name, score:s, game:GAME }; if (s <= Name.top(r)) return;
+  function result(s, u) { turn++; score = s; run = u; rec = null; clearTimeout(timer); show(''); const name = Name.get(); save.style.display = s > 0 && !name ? '' : 'none'; if (!name || !(s > 0)) return;
+    const r = { name, score:s, game:GAME, run }; if (s <= Name.top(r)) return;
     rec = r; Name.hold(r); const b = document.createElement('button'); b.type = 'button'; b.className = 'nm'; b.textContent = name; b.setAttribute('aria-label', name + '。名前を変える'); b.addEventListener('click', rename); show([b, ' でのせます'], true); timer = setTimeout(commit, WAIT); }
   no.addEventListener('click', () => { if (!rec) return; clearTimeout(timer); Name.skip(rec); rec = null; show('この記録はのせません'); });
   row.addEventListener('pointerdown', e => e.stopPropagation()); // 押しそこねても、やり直しにしない
   save.addEventListener('click', () => Name.ask({ title:'ランキングの名前と、6桁の数字を決めてね', text:'次からは、自己ベストが出たら自動でのります。のせたくない記録は、そのつど「のせない」を選べます。遊んだ回数も数えます。', done:async name => {
-    Name.set(name); save.style.display = 'none'; show('のせています…'); const r = { name, score, game:GAME }, my = turn;
+    Name.set(name); save.style.display = 'none'; show('のせています…'); const r = { name, score, game:GAME, run }, my = turn;
     try { await Name.send(r); } catch (e) { console.warn(e); Name.hold(r); if (my === turn) show('つながらないので、あとでのせます'); return; }
     if (my !== turn) return; alert('スコアを記録しました'); location.href = '../ranking/ranking.html'; } }));
   if (Name.get()) Name.sync(Name.get(), GAME);
   // やり直したら、待たずにのせる
-  return { result(s) { Name.count?.('play', GAME); result(s); }, close() { Name.hide(); commit(); turn++; } };
+  return { result(s, u) { Name.count?.('play', GAME); result(s, u); }, close() { Name.hide(); commit(); turn++; } };
 })();

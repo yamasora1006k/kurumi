@@ -40,13 +40,15 @@
   };
 
   // from は、名前を変えて記録を引きついだときの、前の名前
-  const addRanking = async ({ name, score, game, from }) => {
+  // run は To 2027 だけ: 周回数、「0.01秒」の回数、プレイ時間(秒)。高すぎる点をあとで確かめるため
+  const addRanking = async ({ name, score, game, from, run }) => {
     const col = db.collection("ranking");
     const docRef = await col.add({
       name: name || "名無し",
       score: Number(score) || 0,
       game: game || "unknown",
       ...(from ? { from } : {}),
+      ...(run ? { laps: run.laps, z01: run.z01, sec: run.sec } : {}),
       createdAt: firebase.firestore.FieldValue.serverTimestamp()
     });
     return docRef.id;
