@@ -62,6 +62,10 @@
       ? { ...d, name: `${d.name || "名無し"} 2025` }
       : d;
 
+  // 一覧に出さない記録。保存してあるデータは消さないので、ここから外せば元に戻る。best は、代わりに出るその人の最高点。
+  // 本人の端末のベストを戻すのは name.js、ホームのお知らせは welcome.js
+  const HIDDEN = [{ id: "xygGoV2suMfAE0RQdopg", name: "あおくん", game: "2026", score: 281252060, best: 22342970 }];
+
   // 名前を変えた人の、それまでの記録(前の名前のもの)を外す。最高点は新しい名前の記録に引きついである。
   // 消すことはできない決まりなので、読むときに古い順にたどる。前の名前であとからのせた記録は残る
   const withoutMoved = (list) => {
@@ -126,7 +130,7 @@
   const getRanking = async (game, limitCount = 5) => {
     reading = reading || readRanking().finally(() => { reading = null; });
     const all = await reading;
-    const filtered = withoutMoved(all.filter((d) => d.game === game).map(withYear));
+    const filtered = withoutMoved(all.filter((d) => d.game === game && !HIDDEN.some((h) => h.id === d.id)).map(withYear));
     filtered.sort((a, b) => (Number(b.score) || 0) - (Number(a.score) || 0));
     return filtered.slice(0, limitCount);
   };
@@ -187,6 +191,7 @@
 
   window.firebaseAddComment = addComment;
   window.firebaseAddRanking = addRanking;
+  window.firebaseHidden = HIDDEN;
   window.firebaseGetRanking = getRanking;
   window.firebaseClaimName = claimName;
   window.firebaseAddPlay = addPlay;

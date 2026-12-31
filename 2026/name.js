@@ -88,6 +88,8 @@ const Name = (() => {
   const device = () => { let d = lget('device'); if (!d) lset('device', d = hex(crypto.getRandomValues(new Uint8Array(8)))); return d; };
   const count = async (kind, game) => { try { const name = cget(NAME); await window.firebaseAddPlay({ kind, game, name, device:name ? '' : device() }); } catch (e) { console.warn(e); } };
 
+  // 非表示にした記録(firebase.js の HIDDEN)が端末のベストに残っていたら、代わりの最高点に戻す。残すと、それを超えるまで新しい記録がのらない
+  for (const h of window.firebaseHidden || []) for (const k of ['sent.', 'top.']) if (Number(lget(k + key(h))) === h.score) lset(k + key(h), h.best);
   flush();
   return { get:() => cget(NAME), pin:() => pins()[cget(NAME)] || '', set:n => cset(NAME, n), asked:() => !!cget(ASKED), later:() => { count('later', ''); cset(ASKED, '1'); }, ask, hide, hold, unhold:drop, send, skip, top, sync, place, count, best, setBest, lend };
 })();
