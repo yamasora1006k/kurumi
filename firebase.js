@@ -79,6 +79,18 @@
     return filtered.slice(0, limitCount);
   };
 
+  // 遊んだ回数と「あとで」の数。足すだけで、サイトからは読めない(持ち主がFirebaseで見る)。手元で動かした分は数えない
+  const addPlay = async ({ kind, game, name, device }) => {
+    if (/^(localhost|127\.0\.0\.1)$/.test(location.hostname)) return;
+    await db.collection("plays").add({
+      kind,
+      game,
+      name,
+      device,
+      createdAt: firebase.firestore.FieldValue.serverTimestamp()
+    });
+  };
+
   // 名前の登録。まだ誰も使っていなければ登録して null、使われていれば登録済みの中身を返す(上書きはしない)
   const claimName = ({ id, name, salt, hash }) => {
     const ref = db.collection("names").doc(id);
@@ -125,6 +137,7 @@
   window.firebaseAddRanking = addRanking;
   window.firebaseGetRanking = getRanking;
   window.firebaseClaimName = claimName;
+  window.firebaseAddPlay = addPlay;
   window.firebaseGetComments = getComments;
   window.firebaseGetCommentEntries = getCommentEntries;
 })();

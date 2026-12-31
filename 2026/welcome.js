@@ -4,7 +4,7 @@
   const all = document.querySelectorAll('.my-name');
   const paint = () => { const n = Name.get(); for (const b of all) { const v = document.createElement('span'); v.textContent = n || '登録する'; b.replaceChildren('NAME: ', v); b.setAttribute('aria-label', n ? 'ランキングの名前は' + n + '。変える' : 'ランキングの名前を登録する'); b.hidden = false; } };
   const save = n => { Name.set(n); paint(); };
-  const first = o => Name.ask({ title:'ランキングの名前と、6桁の数字を決めてね', text:'自己ベストが出たら、自動でランキングにのります。のせたくない記録は、そのつど「のせない」を選べます。', no:'あとで', done:save, ...o });
+  const first = o => Name.ask({ title:'ランキングの名前と、6桁の数字を決めてね', text:'自己ベストが出たら、自動でランキングにのります。のせたくない記録は、そのつど「のせない」を選べます。遊んだ回数も数えます。', no:'あとで', done:save, ...o });
   for (const b of all) b.addEventListener('click', () => { b.blur(); if (!Name.get()) first(); else Name.ask({ title:'名前を変える', text:'いままでの記録も、新しい名前に引きつぎます。', hint:'数字は今までと同じで大丈夫です。', move:true, done:save }); });
   paint();
   if (!Name.get() && !Name.asked()) first({ focus:false, cancel:Name.later });

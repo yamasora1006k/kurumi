@@ -73,6 +73,11 @@ const Name = (() => {
     await flush(); };
   const skip = r => { drop(r); lset('skip.' + key(r), Math.max(r.score, Number(lget('skip.' + key(r))))); };
 
+  /* 回数を数える。kind は 'play'(1回終わった)か 'later'(「あとで」を押した)。点数は送らない。名前がない人だけ、端末ごとのランダムな番号をつける。
+     失敗しても遊びは止めない */
+  const device = () => { let d = lget('device'); if (!d) lset('device', d = hex(crypto.getRandomValues(new Uint8Array(8)))); return d; };
+  const count = async (kind, game) => { try { const name = cget(NAME); await window.firebaseAddPlay({ kind, game, name, device:name ? '' : device() }); } catch (e) { console.warn(e); } };
+
   flush();
-  return { get:() => cget(NAME), set:n => cset(NAME, n), asked:() => !!cget(ASKED), later:() => cset(ASKED, '1'), ask, hide, hold, unhold:drop, send, skip, top, sync, place };
+  return { get:() => cget(NAME), set:n => cset(NAME, n), asked:() => !!cget(ASKED), later:() => { count('later', ''); cset(ASKED, '1'); }, ask, hide, hold, unhold:drop, send, skip, top, sync, place, count };
 })();
