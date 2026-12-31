@@ -40,7 +40,20 @@
   };
 
   // from は、名前を変えて記録を引きついだときの、前の名前
-  // run は To 2027 だけ: 周回数、「0.01秒」の回数、プレイ時間(秒)。高すぎる点をあとで確かめるため
+  // To 2027の操作の記録(replay.js)。一覧を読む量を増やさないよう、別の場所に置く。サイトからは読めない
+  const savedReplays = new Set();
+  const addReplay = async (id, { name, score, rec }) => {
+    await db.collection("replays").doc(id).set({
+      name: name || "",
+      score: Number(score) || 0,
+      data: rec,
+      createdAt: firebase.firestore.FieldValue.serverTimestamp()
+    });
+    savedReplays.add(id);
+  };
+
+  // run.play は、その回の plays の id。laps などは To 2027 だけ: 周回数、「0.01秒」の回数、プレイ時間(秒)。高すぎる点をあとで確かめるため
+  const detail = (run) => (run?.laps === undefined ? {} : { laps: run.laps, z01: run.z01, sec: run.sec });
   const addRanking = async ({ name, score, game, from, run }) => {
     const col = db.collection("ranking");
     const docRef = await col.add({
@@ -48,17 +61,13 @@
       score: Number(score) || 0,
       game: game || "unknown",
       ...(from ? { from } : {}),
-      ...(run ? { laps: run.laps, z01: run.z01, sec: run.sec } : {}),
+      ...(run?.play ? { play: run.play } : {}),
+      ...detail(run),
       createdAt: firebase.firestore.FieldValue.serverTimestamp()
     });
-    // To 2027の操作の記録(replay.js)。一覧を読む量を増やさないよう、別の場所に置く。サイトからは読めない。残せなくても、点はそのまま
-    if (run?.rec) {
-      db.collection("replays").doc(docRef.id).set({
-        name,
-        score: Number(score) || 0,
-        data: run.rec,
-        createdAt: firebase.firestore.FieldValue.serverTimestamp()
-      }).catch((e) => console.warn(e));
+    // 操作の記録は、ふつう1回終わったとき(addPlay)に残してある。そのとき通信できなかった分だけ、ここで残す(もうあれば、ルールで断られるだけ)
+    if (run?.rec && !savedReplays.has(run.play)) {
+      addReplay(run.play || docRef.id, { name, score, rec: run.rec }).catch((e) => console.warn(e));
     }
     return docRef.id;
   };
@@ -183,16 +192,21 @@
     return filtered.slice(0, limitCount);
   };
 
-  // 遊んだ回数と「あとで」の数。足すだけで、サイトからは読めない(持ち主がFirebaseで見る)。手元で動かした分は数えない
-  const addPlay = async ({ kind, game, name, device }) => {
+  // 1回ごとの点数(自己ベストでない回も)と「あとで」の数。足すだけで、サイトからは読めない(持ち主がFirebaseで見る)。手元で動かした分は数えない
+  const addPlay = async ({ kind, game, name, device, score, run }) => {
     if (/^(localhost|127\.0\.0\.1)$/.test(location.hostname)) return;
-    await db.collection("plays").add({
+    const col = db.collection("plays"), ref = run?.play ? col.doc(run.play) : col.doc();
+    const jobs = [ref.set({
       kind,
       game,
       name,
       device,
+      ...(score === undefined ? {} : { score: Number(score) || 0 }),
+      ...detail(run),
       createdAt: firebase.firestore.FieldValue.serverTimestamp()
-    });
+    })];
+    if (run?.rec) jobs.push(addReplay(ref.id, { name, score, rec: run.rec }));
+    await Promise.all(jobs);
   };
 
   // 名前の登録。まだ誰も使っていなければ登録して null、使われていれば登録済みの中身を返す(上書きはしない)

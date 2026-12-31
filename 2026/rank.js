@@ -17,11 +17,11 @@ const Rank = (() => {
     rec = r; Name.hold(r); const b = document.createElement('button'); b.type = 'button'; b.className = 'nm'; b.textContent = name; b.setAttribute('aria-label', name + '。名前を変える'); b.addEventListener('click', rename); show([b, ' でのせます'], true); timer = setTimeout(commit, WAIT); }
   no.addEventListener('click', () => { if (!rec) return; clearTimeout(timer); Name.skip(rec); rec = null; show('この記録はのせません'); });
   row.addEventListener('pointerdown', e => e.stopPropagation()); // 押しそこねても、やり直しにしない
-  save.addEventListener('click', () => Name.ask({ title:'ランキングの名前と、6桁の数字を決めてね', text:'次からは、自己ベストが出たら自動でのります。のせたくない記録は、そのつど「のせない」を選べます。遊んだ回数と、To 2027の操作も記録します。', done:async name => {
+  save.addEventListener('click', () => Name.ask({ title:'ランキングの名前と、6桁の数字を決めてね', text:'次からは、自己ベストが出たら自動でのります。のせたくない記録は、そのつど「のせない」を選べます。遊んだ回数と点数、To 2027の操作も記録します。', done:async name => {
     Name.set(name); save.style.display = 'none'; show('のせています…'); const r = { name, score, game:GAME, run }, my = turn;
     try { await Name.send(r); } catch (e) { console.warn(e); Name.hold(r); if (my === turn) show('つながらないので、あとでのせます'); return; }
     if (my !== turn) return; alert('スコアを記録しました'); location.href = '../ranking/ranking.html'; } }));
   if (Name.get()) Name.sync(Name.get(), GAME);
   // やり直したら、待たずにのせる
-  return { result(s, u) { Name.count?.('play', GAME); result(s, u); }, close() { Name.hide(); commit(); turn++; } };
+  return { result(s, u) { u = { ...u, play:Name.id?.() }; Name.count?.('play', GAME, s, u); result(s, u); }, close() { Name.hide(); commit(); turn++; } };
 })();
