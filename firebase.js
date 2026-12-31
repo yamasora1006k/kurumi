@@ -51,6 +51,15 @@
       ...(run ? { laps: run.laps, z01: run.z01, sec: run.sec } : {}),
       createdAt: firebase.firestore.FieldValue.serverTimestamp()
     });
+    // To 2027の操作の記録(replay.js)。一覧を読む量を増やさないよう、別の場所に置く。サイトからは読めない。残せなくても、点はそのまま
+    if (run?.rec) {
+      db.collection("replays").doc(docRef.id).set({
+        name,
+        score: Number(score) || 0,
+        data: run.rec,
+        createdAt: firebase.firestore.FieldValue.serverTimestamp()
+      }).catch((e) => console.warn(e));
+    }
     return docRef.id;
   };
 
