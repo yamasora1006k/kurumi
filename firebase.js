@@ -56,25 +56,66 @@
   // 「くるみ 2025」のように後ろに2025をつけて、いま登録する名前と分ける。保存してあるデータは変えない
   const NAMES_SINCE = Date.parse("2026-12-31T12:33:00+09:00");
   const withYear = (d) =>
-    ["2025", "KurumiChoice"].includes(d.game) && d.createdAt?.toMillis?.() < NAMES_SINCE
+    ["2025", "KurumiChoice"].includes(d.game) && d.t < NAMES_SINCE
       ? { ...d, name: `${d.name || "名無し"} 2025` }
       : d;
 
   // 名前を変えた人の、それまでの記録(前の名前のもの)を外す。最高点は新しい名前の記録に引きついである。
   // 消すことはできない決まりなので、読むときに古い順にたどる。前の名前であとからのせた記録は残る
   const withoutMoved = (list) => {
-    const time = (d) => d.createdAt?.toMillis?.() ?? Infinity;
+    const time = (d) => d.t ?? Infinity;
     return [...list]
       .sort((a, b) => time(a) - time(b))
       .reduce((kept, d) => [...(d.from ? kept.filter((k) => k.name !== d.from) : kept), d], []);
   };
 
+  // 無料枠は1日5万件の読み取りまで。一度読んだ記録は端末に残し、次からは増えた分だけ読む(記録は足すだけなので、これで足りる)。
+  // 持ち主がFirebaseで消した分が残り続けないよう、1日に1回は全部読み直す。読めないとき(上限や圏外)は、残してある分を出す
+  const KEPT = "k001.ranking", DAY = 864e5;
+  const kept = () => {
+    try {
+      const k = JSON.parse(localStorage.getItem(KEPT));
+      return Array.isArray(k?.list) ? k : null;
+    } catch (e) {
+      return null;
+    }
+  };
+  const readRanking = async () => {
+    const old = kept();
+    const age = old ? Date.now() - old.at : Infinity;
+    const add = age >= 0 && age < DAY;
+    try {
+      const col = db.collection("ranking");
+      const last = add ? old.list.reduce((m, d) => Math.max(m, d.t || 0), 0) : 0;
+      // 上限のとき、Firestoreは返事をしないまま待つことがあるので6秒で切る
+      const snap = await Promise.race([
+        (add ? col.where("createdAt", ">=", firebase.firestore.Timestamp.fromMillis(last)) : col).get(),
+        new Promise((_, ng) => setTimeout(() => ng(new Error("timeout")), 6000))
+      ]);
+      // つながらないと、エラーにならず空で返ることがある
+      if (snap.metadata?.fromCache) throw new Error("offline");
+      const map = new Map(add ? old.list.map((d) => [d.id, d]) : []);
+      for (const doc of snap.docs) {
+        const { name, score, game, from, createdAt } = doc.data();
+        map.set(doc.id, { id: doc.id, name, score, game, from, t: createdAt?.toMillis?.() });
+      }
+      const list = [...map.values()];
+      try {
+        localStorage.setItem(KEPT, JSON.stringify({ at: add ? old.at : Date.now(), list }));
+      } catch (e) {}
+      return list;
+    } catch (e) {
+      if (!old) throw e;
+      console.warn(e);
+      return old.list;
+    }
+  };
+  // 同じときに何度呼ばれても、読むのは1回
+  let reading = null;
   const getRanking = async (game, limitCount = 5) => {
-    // そのゲームの分だけ読む(無料枠は1日5万件の読み取りまで)
-    const snap = await db.collection("ranking").where("game", "==", game).get();
-    const filtered = withoutMoved(snap.docs
-      .map((d) => ({ id: d.id, ...d.data() }))
-      .map(withYear));
+    reading = reading || readRanking().finally(() => { reading = null; });
+    const all = await reading;
+    const filtered = withoutMoved(all.filter((d) => d.game === game).map(withYear));
     filtered.sort((a, b) => (Number(b.score) || 0) - (Number(a.score) || 0));
     return filtered.slice(0, limitCount);
   };
