@@ -40,6 +40,17 @@ const Name = (() => {
   // 窓が開いている間は、キーをゲームに渡さない(渡すとEnterでやり直しになる)。漢字に変換中のEnterでは送らない
   addEventListener('keydown', e => { if (!cur) return; e.stopImmediatePropagation(); if (e.isComposing || e.keyCode === 229) return; if (e.key === 'Escape') cancel(); else if (e.key === 'Enter' && (e.target === input || e.target === pin)) { e.preventDefault(); if (e.target === input && !pin.value) pin.focus(); else submit(); } }, true);
 
+  /* ランキングのお知らせの窓。ホーム(非表示にした記録)と、ゲームの結果(弾いた記録)で使う。閉じたら done を呼ぶ。
+     開いている間はキーをゲームに渡さない。遊んでいた勢いのキーですぐ閉じないよう、はじめの0.8秒は受けつけない */
+  let shut = null;
+  // ゲームのキーより先に受け取るため、窓を開く前から待っておく
+  addEventListener('keydown', e => { if (!shut) return; e.stopImmediatePropagation(); if (e.key === 'Tab') e.preventDefault(); else if (['Enter', ' ', 'Escape'].includes(e.key)) { e.preventDefault(); if (!e.repeat) shut(); } }, true);
+  const notice = (text, done) => { if (document.getElementById('notice')) return; const at = performance.now();
+    document.body.insertAdjacentHTML('beforeend', '<div class="save-modal" id="notice" role="alertdialog" aria-modal="true" aria-labelledby="notice-title" aria-describedby="notice-text"><div class="save-modal__frame"><div class="save-modal__text"><b id="notice-title">ランキングのお知らせ</b><p id="notice-text"></p></div><div class="save-modal__actions"><button class="save-modal__submit" type="button">閉じる</button></div></div></div>');
+    const el = document.getElementById('notice'), b = el.querySelector('button'); el.querySelector('p').textContent = text;
+    shut = () => { if (performance.now() - at < 800) return; shut = null; el.remove(); done?.(); };
+    b.addEventListener('click', () => shut?.()); b.focus({ preventScroll:true }); };
+
   /* 名前の登録。数字はそのまま送らず、もとに戻しにくい形(PBKDF2)にして names に置く。登録できたか、数字が合えばその名前を、ちがえば '' を返す。fresh は、いま新しく登録した名前か */
   const hex = b => [...new Uint8Array(b)].map(v => v.toString(16).padStart(2, '0')).join('');
   const derive = async (num, salt) => { const enc = new TextEncoder(), k = await crypto.subtle.importKey('raw', enc.encode(num), 'PBKDF2', false, ['deriveBits']); return hex(await crypto.subtle.deriveBits({ name:'PBKDF2', hash:'SHA-256', salt:enc.encode(salt), iterations:300000 }, k, 256)); };
@@ -97,5 +108,5 @@ const Name = (() => {
   const unhide = () => { for (const h of window.firebaseHidden || []) for (const k of ['sent.', 'top.']) if (Number(lget(k + key(h))) === h.score) lset(k + key(h), h.best); };
   unhide();
   flush();
-  return { get:() => cget(NAME), pin:() => pins()[cget(NAME)] || '', set:n => { if (!cget(NAME)) relog('', n); cset(NAME, n); }, asked:() => !!cget(ASKED), later:() => { count('later', ''); cset(ASKED, '1'); }, ask, hide, hold, unhold:drop, send, skip, top, sync, place, count, id, log, best, setBest, lend };
+  return { get:() => cget(NAME), pin:() => pins()[cget(NAME)] || '', set:n => { if (!cget(NAME)) relog('', n); cset(NAME, n); }, asked:() => !!cget(ASKED), later:() => { count('later', ''); cset(ASKED, '1'); }, ask, hide, hold, unhold:drop, send, skip, top, sync, place, count, id, log, notice, best, setBest, lend };
 })();

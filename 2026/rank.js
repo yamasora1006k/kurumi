@@ -12,7 +12,10 @@ const Rank = (() => {
   // 名前を押すと変えられる(友達に貸したとき用)。窓が開いている間は待つ
   const rename = () => { const r = rec; if (!r) return; clearTimeout(timer); Name.ask({ guest:true, title:'名前を変える', text:'ほかの人に代わったとき用です。いままでの記録は、前の名前のまま残ります。', hint:'数字は今までと同じで大丈夫です。', cancel:() => { timer = setTimeout(commit, WAIT); }, done:async n => { drop(r); if (Name.lend) Name.lend(n, GAME, r.score); else Name.set(n); const my = turn; await Name.sync(n, GAME); if (my === turn) result(score, run); } }); };
   const drop = r => { rec = null; Name.unhold(r); };
-  function result(s, u) { turn++; score = s; run = u; rec = null; clearTimeout(timer); show(''); const name = Name.get(); save.style.display = s > 0 && !name ? '' : 'none'; if (!name || !(s > 0)) return;
+  // To 2027は、残した操作(replay.js)から動かし直した点と同じときだけのせる。画面の操作を通さずに動かした回や、点だけ書き換えた回は合わない。
+  // 操作が残っていない回(長すぎる、確かめる途中で失敗した)は、普通の人を止めないよう通す
+  const honest = (s, u) => { if (!u?.rec || typeof Replay === 'undefined') return true; try { return Replay.run(u.rec).score === s; } catch (e) { console.warn(e); return true; } };
+  function result(s, u) { turn++; score = s; run = u; rec = null; clearTimeout(timer); show(''); const name = Name.get(); if (s > 0 && !honest(s, u)) { save.style.display = 'none'; Name.notice?.(`To 2027の${s.toLocaleString('en-US')}点の記録は、不自然な操作が見つかったため、ランキングにのりませんでした。異議がある場合は、山口空に連絡してください。`, () => Name.count('notice', GAME, s)); return; } save.style.display = s > 0 && !name ? '' : 'none'; if (!name || !(s > 0)) return;
     const r = { name, score:s, game:GAME, run }; if (s <= Name.top(r)) return;
     rec = r; Name.hold(r); const b = document.createElement('button'); b.type = 'button'; b.className = 'nm'; b.textContent = name; b.setAttribute('aria-label', name + '。名前を変える'); b.addEventListener('click', rename); show([b, ' でのせます'], true); timer = setTimeout(commit, WAIT); }
   no.addEventListener('click', () => { if (!rec) return; clearTimeout(timer); Name.skip(rec); rec = null; show('この記録はのせません'); });
