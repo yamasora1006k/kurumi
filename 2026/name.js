@@ -70,13 +70,17 @@ const Name = (() => {
   const best = game => { const n = cget(NAME), g = Number(lget(PLAIN[game])); if (!n) return g; const k = key({ name:n, game }); if (g > 0) { lset('top.' + k, Math.max(g, Number(lget('top.' + k)))); lset(PLAIN[game], ''); } return Math.max(Number(lget('top.' + k)), Number(lget('sent.' + k))); };
   const setBest = (game, score) => { const n = cget(NAME); undo = { game, name:n, score, old:best(game) }; lset(n ? 'top.' + key({ name:n, game }) : PLAIN[game], score); };
   // ゲームの結果で友達の名前に変えたとき。いまの点は、前の人のベストから外して友達のものにする
-  const lend = (name, game, score) => { const from = cget(NAME); cset(NAME, name); if (!PLAIN[game] || from === name) return; if (undo && undo.game === game && undo.name === from && undo.score === score) lset('top.' + key({ name:from, game }), undo.old); undo = null; const k = 'top.' + key({ name, game }); lset(k, Math.max(score, Number(lget(k)))); };
+  const lend = (name, game, score) => { const from = cget(NAME); cset(NAME, name); if (from !== name) relog(from, name, { game, score }); if (!PLAIN[game] || from === name) return; if (undo && undo.game === game && undo.name === from && undo.score === score) lset('top.' + key({ name:from, game }), undo.old); undo = null; const k = 'top.' + key({ name, game }); lset(k, Math.max(score, Number(lget(k)))); };
+  /* 自分の記録。この端末で遊んだ回の点数を、ゲームごとに新しい30回まで残す(ランキングのページの「自分」に出す)。g ゲーム n 名前 s 点数 t 時刻 */
+  const logs = () => { try { return JSON.parse(lget('log') || '[]'); } catch (e) { return []; } };
+  const log = (game, score) => { if (!(score > 0)) return; let k = 0; lset('log', JSON.stringify([{ g:game, n:cget(NAME), s:score, t:Date.now() }, ...logs()].filter(r => r.g !== game || ++k <= 30))); };
+  const relog = (from, to, one) => { let hit = false; lset('log', JSON.stringify(logs().map(r => r.n !== from || one && (hit || r.g !== one.game || r.s !== one.score) ? r : (hit = true, { ...r, n:to })))); };
   /* 名前を変えたとき、それまでの最高点を新しい名前に引きつぐ(前の名前は from に残し、一覧から外す)。
      新しく登録した名前か、この端末で前に使っていた自分の名前(mine)へ変えたときだけ。ほかの登録済みの名前なら、別の人に代わったとみてうつさない */
   const GAMES = ['2026', '2026tower', '2025', 'KurumiChoice'];
   const move = async (from, to, fresh) => { if (!from || from === to) return; let mine = []; try { mine = JSON.parse(lget('mine') || '[]'); } catch (e) {} if (!mine.includes(from)) mine = [from]; if (!fresh && !mine.includes(to)) return;
     const best = await Promise.all(GAMES.map(async game => { try { return Math.max(0, ...(await wait(window.firebaseGetRanking(game, Infinity))).filter(d => d.name === from).map(d => Number(d.score) || 0)); } catch (e) { console.warn(e); return Number(lget('sent.' + key({ name:from, game }))); } }));
-    cset(NAME, to); lset('mine', JSON.stringify([...new Set([...mine, to])]));
+    cset(NAME, to); relog(from, to); lset('mine', JSON.stringify([...new Set([...mine, to])]));
     lset('pend', JSON.stringify(pend().map(r => r.name === from ? { ...r, name:to } : r).filter(r => r.from !== r.name))); // まだのせていない分
     GAMES.forEach((game, i) => { if (best[i] > 0) hold({ name:to, score:best[i], game, from }); const k = 'skip.' + key({ name:to, game }); lset(k, Math.max(Number(lget(k)), Number(lget('skip.' + key({ name:from, game }))))); });
     for (const game in PLAIN) { const k = 'top.' + key({ name:to, game }); lset(k, Math.max(Number(lget(k)), Number(lget('top.' + key({ name:from, game }))))); }
@@ -93,5 +97,5 @@ const Name = (() => {
   const unhide = () => { for (const h of window.firebaseHidden || []) for (const k of ['sent.', 'top.']) if (Number(lget(k + key(h))) === h.score) lset(k + key(h), h.best); };
   unhide();
   flush();
-  return { get:() => cget(NAME), pin:() => pins()[cget(NAME)] || '', set:n => cset(NAME, n), asked:() => !!cget(ASKED), later:() => { count('later', ''); cset(ASKED, '1'); }, ask, hide, hold, unhold:drop, send, skip, top, sync, place, count, id, best, setBest, lend };
+  return { get:() => cget(NAME), pin:() => pins()[cget(NAME)] || '', set:n => { if (!cget(NAME)) relog('', n); cset(NAME, n); }, asked:() => !!cget(ASKED), later:() => { count('later', ''); cset(ASKED, '1'); }, ask, hide, hold, unhold:drop, send, skip, top, sync, place, count, id, log, best, setBest, lend };
 })();

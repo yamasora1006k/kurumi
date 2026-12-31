@@ -42,34 +42,90 @@
     });
   };
 
-  // 何度ものせられるので、同じ名前は最高点だけ(点数の高い順に来る)
-  const fetchRanking = async (game, format = (score) => score) => {
-    const fn = window.firebaseGetRanking;
-    if (typeof fn !== "function") throw new Error("Firebase not ready");
-    const seen = new Set();
-    return (await fn(game, Infinity))
-      .filter((d) => !seen.has(d.name) && seen.add(d.name))
-      .slice(0, 10)
-      .map((d) => ({ name: d.name, score: format(d.score) }));
-  };
   const comma = (score) => Number(score).toLocaleString("en-US");
+  const GAMES = [
+    { game: "2026tower", el: listTower, format: (score) => comma(score) + "段" },
+    { game: "2026", el: list2026, format: comma },
+    { game: "KurumiChoice", el: listKurumi, format: (score) => score },
+    { game: "2025", el: list2025, format: (score) => score }
+  ];
+  let all = null; // 読んだランキング(ゲームごと)
+
+  const showAll = () => {
+    for (const { game, el, format } of GAMES) {
+      // 何度ものせられるので、同じ名前は最高点だけ(点数の高い順に来る)
+      const seen = new Set();
+      const top = (all?.[game] || []).filter((d) => !seen.has(d.name) && seen.add(d.name)).slice(0, 10);
+      renderList(el, all ? top.map((d) => ({ name: d.name, score: format(d.score) })) : Array.from({ length: 5 }, () => ({ score: 0, name: "N/A" })));
+    }
+  };
+
+  // 自分の記録。上に順位と最高点、下に最近の点数。点数は、この端末で遊んだ回(name.js の log)と、ランキングにのせた自分の記録。ほかに読み込みはしない
+  const myName = () => {
+    const c = document.cookie.split("; ").find((v) => v.startsWith("kurumi-rank-user="));
+    try {
+      return c ? decodeURIComponent(c.slice(17)) : "";
+    } catch (e) {
+      return "";
+    }
+  };
+  const played = () => {
+    try {
+      return JSON.parse(localStorage.getItem("k001.log") || "[]");
+    } catch (e) {
+      return [];
+    }
+  };
+  const when = (t) => {
+    const d = new Date(t);
+    return `${d.getMonth() + 1}/${d.getDate()} ${d.getHours()}:${String(d.getMinutes()).padStart(2, "0")}`;
+  };
+  const line = (cls, ...texts) => {
+    const li = document.createElement("li");
+    li.className = cls;
+    for (const [c, text] of texts) {
+      const span = document.createElement("span");
+      span.className = c;
+      span.textContent = text;
+      li.append(span);
+    }
+    return li;
+  };
+  const showMine = () => {
+    const me = myName(), log = played().filter((r) => r.n === me);
+    for (const { game, el, format } of GAMES) {
+      const names = [...new Set((all?.[game] || []).map((d) => d.name))], place = me ? names.indexOf(me) + 1 : 0;
+      const ranked = me ? (all?.[game] || []).filter((d) => d.name === me) : [];
+      const mine = log.filter((r) => r.g === game);
+      const list = [...mine, ...ranked.filter((d) => d.t && !d.from && !mine.some((r) => r.s === Number(d.score))).map((d) => ({ s: Number(d.score), t: d.t }))].sort((a, b) => b.t - a.t).slice(0, 10);
+      el.replaceChildren();
+      if (place) el.append(line("r-best", ["r-place", place + "位"], ["r-point", format(ranked[0].score)]));
+      if (!list.length && !place) el.append(line("r-none", ["", "まだありません"]));
+      for (const r of list) el.append(line("r-play", ["r-when", when(r.t)], ["r-point", format(r.s)]));
+    }
+  };
+
+  const tabs = [...document.querySelectorAll("[data-tab]")];
+  const show = () => {
+    const me = location.hash === "#me";
+    for (const b of tabs) b.setAttribute("aria-pressed", (b.dataset.tab === "me") === me);
+    document.body.classList.toggle("is-me", me);
+    (me ? showMine : showAll)();
+  };
+  for (const b of tabs) b.addEventListener("click", () => { history.replaceState(null, "", b.dataset.tab === "me" ? "#me" : location.pathname); show(); });
+  addEventListener("hashchange", show);
 
   const load = async () => {
+    if (location.hash === "#me") show(); // 端末に残っている分は、待たずに出す
     try {
-      const [c, t, a, b] = await Promise.all([fetchRanking("2026", comma), fetchRanking("2026tower", (score) => comma(score) + "段"), fetchRanking("KurumiChoice"), fetchRanking("2025")]);
-      renderList(list2026, c);
-      renderList(listTower, t);
-      renderList(listKurumi, a);
-      renderList(list2025, b);
+      const fn = window.firebaseGetRanking;
+      if (typeof fn !== "function") throw new Error("Firebase not ready");
+      const lists = await Promise.all(GAMES.map((g) => fn(g.game, Infinity)));
+      all = Object.fromEntries(GAMES.map((g, i) => [g.game, lists[i]]));
     } catch (err) {
       console.error(err);
-      // fallback dummy data
-      const dummy = Array.from({ length: 5 }, (_, i) => ({ score: 0, name: "N/A" }));
-      renderList(list2026, dummy);
-      renderList(listTower, dummy);
-      renderList(listKurumi, dummy);
-      renderList(list2025, dummy);
     }
+    show();
   };
 
   load();

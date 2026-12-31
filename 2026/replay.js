@@ -32,7 +32,7 @@ const Replay = (() => {
   /* 画面なしで最後まで動かし、点を確かめる */
   function run(text) { const P = Player(text); while (P.next()) { let k = 0; while (!P.G.dead && !P.G.done) { if (++k > 1e5) throw new Error('終わりません'); P.step(); P.G.ev.length = 0; } }
     const g = P.G, a = P.offs, avg = a.reduce((s, v) => s + v, 0) / (a.length || 1);
-    return { score:Math.round(g.score), laps:g.lap + 1, z01:g.z01, sec:g.t, day:g.day, dead:g.dead, jumps:a.length, avg, sd:Math.sqrt(a.reduce((s, v) => s + (v - avg) ** 2, 0) / (a.length || 1)) }; }
+    return { score:Math.round(g.score), laps:g.lap + 1, z01:g.z01, sec:g.t, day:g.day, dead:g.dead, jumps:a.length, offs:a, avg, sd:Math.sqrt(a.reduce((s, v) => s + (v - avg) ** 2, 0) / (a.length || 1)) }; }
   return { H, Recorder, Player, run };
 })();
 if (typeof module !== 'undefined') module.exports = Replay;

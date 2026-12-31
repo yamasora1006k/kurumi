@@ -23,5 +23,5 @@ const Rank = (() => {
     if (my !== turn) return; alert('スコアを記録しました'); location.href = '../ranking/ranking.html'; } }));
   if (Name.get()) Name.sync(Name.get(), GAME);
   // やり直したら、待たずにのせる
-  return { result(s, u) { u = { ...u, play:Name.id?.() }; Name.count?.('play', GAME, s, u); result(s, u); }, close() { Name.hide(); commit(); turn++; } };
+  return { result(s, u) { u = { ...u, play:Name.id?.() }; Name.count?.('play', GAME, s, u); Name.log?.(GAME, s); result(s, u); }, close() { Name.hide(); commit(); turn++; } };
 })();

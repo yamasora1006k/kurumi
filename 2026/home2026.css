@@ -8,7 +8,7 @@
 #y2026 .game-label { font-size: 24px; margin-bottom: 0; }
 #y2026 #card-to2027 { background-image: url("thumb-to2027.jpg"); background-position: 50% 42%; }
 #y2026 #card-tower { background-image: url("thumb-tower.jpg"); background-position: 50% 50%; }
-/* 左上の年の下に「NAME: 名前」と「PASS: ••••••」。2025と2026の両方。NAMEを押すと変えられ、PASSを押すと数字が見える(welcome.js) */
+/* 左上の年の下に「NAME: 名前」と「PASS: ••••••」と「SCORE: 自分の記録」。2025と2026の両方。NAMEを押すと変えられ、PASSを押すと数字が見える(welcome.js) */
 .my-name { position: absolute; left: 52px; top: 74px; z-index: 5; font-size: 16px; font-weight: 700; line-height: 1.7; color: var(--ink); padding: 10px 0; }
 .my-name[hidden] { display: none; }
 .my-name button { display: block; font: inherit; color: inherit; text-align: left; background: none; border: 0; border-radius: 6px; padding: 0; cursor: pointer; }
@@ -29,6 +29,7 @@
   #y2026 .page { padding-top: 18px; }
   .my-name { left: 136px; top: 18px; font-size: 14px; line-height: 1.5; padding: 4px 0; }
   #y2026 .my-name { top: 10px; } /* 見出しと重なるので、年の右に */
+  .my-name button:last-child:not(:first-child) { display: none; } /* SCORE は入らないので、王冠のページの「自分」から */
   #y2026 .main-area { flex-direction: row; gap: 40px; }
   #y2026 .card { width: min(36vw, 300px); height: auto; aspect-ratio: 380 / 210; }
   #y2026 .game-label { font-size: 18px; }
@@ -42,7 +43,7 @@
 }
 @media (max-width: 640px) {
   #y2026 .card-wrap { width: 100%; }
-  #y2026 .card { width: min(100%, 56svh - 118px); height: auto; aspect-ratio: 380 / 210; }
+  #y2026 .card { width: min(100%, 56svh - 142px); height: auto; aspect-ratio: 380 / 210; }
   #y2026 .main-area { gap: 14px; margin-top: 0; }
   #y2026 .footer { margin-top: 8px; }
   .my-name { position: static; align-self: flex-start; padding: 8px 0; }
