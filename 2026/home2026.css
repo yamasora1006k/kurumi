@@ -8,11 +8,14 @@
 #y2026 .game-label { font-size: 24px; margin-bottom: 0; }
 #y2026 #card-to2027 { background-image: url("thumb-to2027.jpg"); background-position: 50% 42%; }
 #y2026 #card-tower { background-image: url("thumb-tower.jpg"); background-position: 50% 50%; }
-/* 左上の年の下に「NAME: 名前」と「PASS: 数字」。2025と2026の両方。押すと変えられる(welcome.js) */
-.my-name { position: absolute; left: 52px; top: 74px; z-index: 5; font: inherit; font-size: 16px; font-weight: 700; line-height: 1.7; text-align: left; color: var(--ink); background: none; border: 0; border-radius: 6px; padding: 10px 0; cursor: pointer; }
+/* 左上の年の下に「NAME: 名前」と「PASS: ••••••」。2025と2026の両方。NAMEを押すと変えられ、PASSを押すと数字が見える(welcome.js) */
+.my-name { position: absolute; left: 52px; top: 74px; z-index: 5; font-size: 16px; font-weight: 700; line-height: 1.7; color: var(--ink); padding: 10px 0; }
+.my-name[hidden] { display: none; }
+.my-name button { display: block; font: inherit; color: inherit; text-align: left; background: none; border: 0; border-radius: 6px; padding: 0; cursor: pointer; }
 .my-name span { text-decoration: underline; text-underline-offset: 5px; text-decoration-thickness: 2px; }
-.my-name:hover { opacity: 0.6; }
-.my-name:focus-visible { outline: 2px solid rgba(0, 0, 0, 0.3); outline-offset: 3px; }
+.my-name .dots { font-family: system-ui, sans-serif; letter-spacing: 0.14em; }
+.my-name button:hover { opacity: 0.6; }
+.my-name button:focus-visible { outline: 2px solid rgba(0, 0, 0, 0.3); outline-offset: 3px; }
 @media (max-width: 900px) { .my-name { left: 24px; top: 66px; } }
 /* 誕生日メッセージ。幅が狭いときは、左下の王冠と重ならないように下をあける */
 #y2026 .footer { margin-top: 20px; padding-bottom: 0; }
