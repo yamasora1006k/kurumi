@@ -69,45 +69,54 @@
       .reduce((kept, d) => [...(d.from ? kept.filter((k) => k.name !== d.from) : kept), d], []);
   };
 
-  // 無料枠は1日5万件の読み取りまで。一度読んだ記録は端末に残し、次からは増えた分だけ読む(記録は足すだけなので、これで足りる)。
-  // 持ち主がFirebaseで消した分が残り続けないよう、1日に1回は全部読み直す。読めないとき(上限や圏外)は、残してある分を出す
-  const KEPT = "k001.ranking", DAY = 864e5;
+  // Firestoreの読み取りを減らすため、ランキングは3つを重ねて読む(記録は足すだけなので、これで足りる)。
+  // 1. サイトに置いた控え(ranking/seed.json。tools/seed.py で作る) 2. この端末が前に読んだ分 3. それより新しい分だけFirestoreから
+  // 控えが新しくなったら、端末の分は捨てる(持ち主がFirebaseで消した記録は、ここで消える)。Firestoreが読めないとき(上限や圏外)は、1と2だけで出す
+  const KEPT = "k001.ranking";
+  const SEED = new URL("ranking/seed.json", document.currentScript.src).href;
+  const within = (ms, p) => Promise.race([p, new Promise((_, ng) => setTimeout(() => ng(new Error("timeout")), ms))]);
+  const checked = (k) => (Array.isArray(k?.list) ? k : null);
   const kept = () => {
     try {
-      const k = JSON.parse(localStorage.getItem(KEPT));
-      return Array.isArray(k?.list) ? k : null;
+      return checked(JSON.parse(localStorage.getItem(KEPT)));
+    } catch (e) {
+      return null;
+    }
+  };
+  const getSeed = async () => {
+    try {
+      const res = await within(4000, fetch(SEED));
+      return res.ok ? checked(await within(4000, res.json())) : null;
     } catch (e) {
       return null;
     }
   };
   const readRanking = async () => {
-    const old = kept();
-    const age = old ? Date.now() - old.at : Infinity;
-    const add = age >= 0 && age < DAY;
+    const seed = await getSeed();
+    const mine = kept();
+    // 控えが取れなければ端末の分、どちらもなければ全部読む
+    const base = seed && mine?.seed !== seed.seed ? seed : mine;
     try {
       const col = db.collection("ranking");
-      const last = add ? old.list.reduce((m, d) => Math.max(m, d.t || 0), 0) : 0;
+      const last = base ? base.list.reduce((m, d) => Math.max(m, d.t || 0), 0) : 0;
       // 上限のとき、Firestoreは返事をしないまま待つことがあるので6秒で切る
-      const snap = await Promise.race([
-        (add ? col.where("createdAt", ">=", firebase.firestore.Timestamp.fromMillis(last)) : col).get(),
-        new Promise((_, ng) => setTimeout(() => ng(new Error("timeout")), 6000))
-      ]);
+      const snap = await within(6000, (last ? col.where("createdAt", ">=", firebase.firestore.Timestamp.fromMillis(last)) : col).get());
       // つながらないと、エラーにならず空で返ることがある
       if (snap.metadata?.fromCache) throw new Error("offline");
-      const map = new Map(add ? old.list.map((d) => [d.id, d]) : []);
+      const map = new Map((base?.list || []).map((d) => [d.id, d]));
       for (const doc of snap.docs) {
         const { name, score, game, from, createdAt } = doc.data();
         map.set(doc.id, { id: doc.id, name, score, game, from, t: createdAt?.toMillis?.() });
       }
       const list = [...map.values()];
       try {
-        localStorage.setItem(KEPT, JSON.stringify({ at: add ? old.at : Date.now(), list }));
+        localStorage.setItem(KEPT, JSON.stringify({ seed: base?.seed, list }));
       } catch (e) {}
       return list;
     } catch (e) {
-      if (!old) throw e;
+      if (!base) throw e;
       console.warn(e);
-      return old.list;
+      return base.list;
     }
   };
   // 同じときに何度呼ばれても、読むのは1回
