@@ -1,6 +1,18 @@
 /* ルールだけ。画面なしで動く。 1拍=4行=1日 */
 const MD = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31], DAYS = 365, LEAD = 8, AIR = .56, JH = 1.35, GRACE = .075, SLIDE = [4.4, 2.8]; // 黒いマスは4.4行手前(前の日付を拾うころ)で動きだし、2.8行手前で止まる
-const dateOf = d => { let m = 0; while (m < 11 && d >= MD[m]) d -= MD[m++]; return [m, d + 1]; };
+// 進む年はプレイ開始時に決める。時計やタイムゾーンによらず、録画でも同じ道を作る。
+function calendarFor(year = 2026) {
+  const months = MD.slice();
+  if (year % 4 === 0 && (year % 100 !== 0 || year % 400 === 0)) months[1]++;
+  const days = months[1] === 29 ? 366 : 365;
+  const dateOf = d => { let m = 0; while (m < 11 && d >= months[m]) d -= months[m++]; return [m, d + 1]; };
+  const jan1 = new Date(Date.UTC(year, 0, 1)).getUTCDay(), weekday = d => (jan1 + d) % 7;
+  // 最初の週末は操作練習。2回目の土曜から両端が崩れる。12/31は全列残す。
+  const secondSaturday = 6 - jan1 + 7;
+  const weekend = d => d >= secondSaturday && d < days - 1 && (weekday(d) === 6 || weekday(d) === 0);
+  return { year, months, days, dateOf, weekday, weekend };
+}
+const dateOf = calendarFor().dateOf; // 旧ツールの年指定なしは2026年
 /* 月ごとの道のくせ。gap:全部の列が切れる率 len:穴の長さ(行)の最小と最大 rest:次の穴まで空ける日数 hole:脇の穴 turn:道が曲がる率 two:2列ずれる率 slide:黒いマスが隣からすべってくる率 way:曲がり方(1=同じ向きに階段, -1=左右交互) */
 const MON = [
   { gap:.40, len:[1, 2], rest:2, hole:.14, turn:.65, two:0, slide:0 },           // 1月 ならし
@@ -16,12 +28,19 @@ const MON = [
   { gap:.75, len:[1, 2], rest:1, hole:.90, turn:.60, two:.10, slide:.5 },         // 11月 細くて穴が続く
   { gap:.70, len:[1, 3], rest:1, hole:.80, turn:.85, two:.25, slide:.55 },         // 12月 ぜんぶ
 ];
-/* o: m=始める月(0〜11) lap=何周目か(0から)。周をまたぐときは点数なども渡す */
+/* o: year=走る西暦、m=始める月(0〜11) lap=何周目か(0から)。周をまたぐときは点数なども渡す */
 function Sim(seed, o = {}) {
+  const calendar = calendarFor(o.year), { months:MD, days:DAYS, dateOf } = calendar;
+  // 旧録画だけは当時の道と表示を再現する。新規プレイとボットには実際の曜日を使う。
+  if (o.legacyWeekend) {
+    calendar.weekend = d => d >= 9 && d < DAYS - 1 && (d + 2) % 7 < 2;
+    calendar.weekday = d => (d + 1) % 7;
+  }
   const D0 = MD.slice(0, o.m || 0).reduce((a, b) => a + b, 0), LAP = o.lap || 0;
   let s = seed >>> 0 || 1; const R = () => { s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
-  const G = Object.assign({ rows:[], ev:[], z:LEAD + D0 * 4 - 6.5, x:0, lane:0, from:0, k:1, y:0, air:-1, fast:0, v:5.2, t:0, score:0, mul:1, best:1, streak:0, got:0, z01:0, lead:5.5, day:D0, lap:LAP, dead:0, done:0, hang:0, buf:0, after:0, goAt:.6, END:LEAD + (DAYS - 1) * 4 }, o.keep);
-  G.track = o.track || new Float32Array((G.END + 1) * 2).fill(NaN);
+  const G = Object.assign({ rows:[], ev:[], z:LEAD + D0 * 4 - 6.5, x:0, lane:0, from:0, k:1, y:0, air:-1, fast:0, v:5.2, t:0, score:0, mul:1, best:1, streak:0, got:0, z01:0, lead:5.5, day:D0, lap:LAP, dead:0, done:0, hang:0, buf:0, after:0, goAt:.6, END:LEAD + (DAYS - 1) * 4 }, o.keep, calendar);
+  const trackLength = (G.END + 1) * 2;
+  G.track = o.track?.length === trackLength ? o.track : new Float32Array(trackLength).fill(NaN);
   // 道を作る: p=必ず通れる列
   let p = 0, cool = 2, d = D0, way = 1; const row = r => G.rows[r] || (G.rows[r] = { on:[1, 1, 1, 1, 1], today:9, day:-1 }), keep = {}, K = (r, l) => { keep[r * 9 + l] = 1; row(r).on[l + 2] = 1; }, cut = (r, l) => { if (!keep[r * 9 + l]) row(r).on[l + 2] = 0; };
   function beat() {
@@ -56,12 +75,12 @@ function Sim(seed, o = {}) {
   const slide = dt => { if (G.k < 1) { G.k = Math.min(1, G.k + dt / .12); const e = 1 - (1 - G.k) ** 2; G.x = G.from + (G.lane - G.from) * e; } };
   const fly = dt => { if (G.air >= 0) { G.air += dt / (G.lightJump ? .635 : AIR) * (G.fast ? 3 : 1); if (G.air >= 1) { G.air = -1; G.fast = 0; G.y = 0; E('land'); if (G.buf > 0) { G.buf = 0; G.jump(); } } else G.y = 4 * (G.lightJump ? 1.96 : JH) * G.air * (1 - G.air); } };
   G.step = dt => {
-    // 12/31に着いたあと: まん中へ寄って31の奥の端まで寄り、goAt秒で2027へ転がりだす
+    // 12/31に着いたあと: まん中へ寄って31の奥の端まで寄り、goAt秒で翌年へ転がりだす
     if (G.done) { G.after += dt; if (G.after < G.goAt) G.v = Math.max(0, G.END + 4.2 - G.z) * 2.3; else G.v = Math.min(13, G.v + 8 * dt); G.z += G.v * dt; slide(dt); fly(dt); return; } G.t += dt; const a = Math.floor(G.z); if (G.dead) { G.z += G.v * .55 * dt; return; }
     G.v = 5.2 + 4.8 * Math.pow(Math.max(0, G.z / G.END), .6) + Math.min(LAP, 2) * .8; G.z += G.v * dt; slide(dt); if (G.buf > 0) G.buf -= dt;
     fly(dt);
     const r = Math.floor(G.z); for (let i = a + 1; i <= r; i++) { if (i >= G.END) { G.done = 1; G.day = DAYS - 1; G.got++; G.score += 1000 * G.mul; G.from = G.x; G.lane = 0; G.k = 0; G.fast = 0; E('done'); return; } G.track[i * 2] = G.x; G.track[i * 2 + 1] = G.y;
-      const q = G.need(i); G.score += 10 * G.mul; E('row', { i }); if (q.today !== 9) { G.day = q.day; if (!LAP && G.day >= 358) G.chase = 1; if (Math.abs(G.x - q.today) < .62 || G.lane === q.today) { q.got = 1; G.got++; G.streak++; if (G.streak % 5 === 0) { G.mul++; G.best = Math.max(G.best, G.mul); E('up'); } G.score += 50 * G.mul; G.lead = Math.min(6, G.lead + .7); E('today', { i, l:q.today }); } else { q.miss = 1; if (G.streak > 4 || G.mul > 1) E('lost'); G.streak = 0; G.mul = Math.max(1, Math.ceil(G.mul / 2)); if (q.day - D0 > 2) G.lead -= 1.15; E('miss'); } } }
+      const q = G.need(i); G.score += 10 * G.mul; E('row', { i }); if (q.today !== 9) { G.day = q.day; if (!LAP && G.day >= DAYS - 7) G.chase = 1; if (Math.abs(G.x - q.today) < .62 || G.lane === q.today) { q.got = 1; G.got++; G.streak++; if (G.streak % 5 === 0) { G.mul++; G.best = Math.max(G.best, G.mul); E('up'); } G.score += 50 * G.mul; G.lead = Math.min(6, G.lead + .7); E('today', { i, l:q.today }); } else { q.miss = 1; if (G.streak > 4 || G.mul > 1) E('lost'); G.streak = 0; G.mul = Math.max(1, Math.ceil(G.mul / 2)); if (q.day - D0 > 2) G.lead -= 1.15; E('miss'); } } }
     if (G.lead < .5) { G.dead = 2; E('dead'); return; }
     if (G.air < 0) { const c = Math.round(G.x), ok = G.on(r, c) || G.k < 1 && G.on(r, G.lane) || G.k < .5 && G.on(r, Math.round(G.from)); if (ok) G.hang = 0; else if ((G.hang += dt) > GRACE) { G.dead = 1; E('dead'); } } else G.hang = 0;
   };
@@ -71,9 +90,8 @@ function Sim(seed, o = {}) {
 /* 1周目は土日と10月からの空中カーブ。以降は既に覚えた動きを残して重ねる。
    元の道を作った後に反映し、画面の広さ・先読み量・前周の操作で乱数列を変えない。 */
 function calendarCourse(g, start, previous) {
-  const lap = g.lap, end = DAYS - 1, rows = g.rows;
+  const { lap, rows, weekend, dateOf } = g, end = g.days - 1;
   const at = d => rows[LEAD + d * 4];
-  const weekend = d => d >= 9 && d < end && (d + 2) % 7 < 2; // 元日は木曜。最初の週末は操作練習
   const radius = d => weekend(d) ? 1 : 2;
   const clampLane = (l, limit) => Math.max(-limit, Math.min(limit, l));
   const remove = (q, l, type) => {
@@ -86,7 +104,8 @@ function calendarCourse(g, start, previous) {
   track.fill(NaN, (LEAD + start * 4) * 2);
   const replay = z => {
     if (!previous || z < LEAD || z >= g.END - 1) return null;
-    const r = Math.floor(z), k = r * 2, f = z - r;
+    // ゴーストは3月以降。年末から同じ距離の行を使うと、平年とうるう年でも月日が合う。
+    const r = Math.floor(z), k = r * 2 + (previous.length - track.length), f = z - r;
     if (!Number.isFinite(previous[k]) || !Number.isFinite(previous[k + 2])) return null;
     return { x:previous[k] + (previous[k + 2] - previous[k]) * f,
              y:previous[k + 1] + (previous[k + 3] - previous[k + 1]) * f };

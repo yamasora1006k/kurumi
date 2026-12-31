@@ -13,22 +13,19 @@
 #y2026 #n {left:0;right:0;top:33%;text-align:center;font-size:clamp(20px,6vmin,44px);opacity:0}
 #y2026 #n.on {animation:n .6s}
 @keyframes n {0%{opacity:1;transform:translateY(14px)}60%{opacity:1}100%{opacity:0;transform:translateY(-16px)}}
-/* 2027年1月1日0:00までの残り。縦は2段、横は1列。数字が動いても幅が変わらないよう、1字ずつ枠に入れる */
+/* 追いかけている年の元日まで。縦は2段、横は1列。数字が動いても幅が変わらないよう、1字ずつ枠に入れる */
 #y2026 #cd {left:0;right:0;top:calc(17% + env(safe-area-inset-top));text-align:center;font-size:min(34vw,21vh);line-height:.95;visibility:hidden}
 #y2026 #cd.on {visibility:visible;animation:cd .28s cubic-bezier(.2,1.6,.4,1)}
 @keyframes cd {0%{transform:scale(.6)}}
-#y2026 #cd small {display:block;font-size:clamp(18px,.2em,40px);line-height:1.2;margin-bottom:.3em}
+#y2026 #cd small {display:block;font-size:min(6vw,clamp(18px,.2em,40px));line-height:1.2;margin-bottom:.3em;white-space:nowrap}
 #y2026 #cd div {white-space:nowrap}
 #y2026 #cd span {display:inline-block;width:.61em}
 #y2026 #cd .c {width:.28em}
 @media (min-aspect-ratio:1/1) { #y2026 #cd {top:20%;font-size:min(16vw,34vh)} #y2026 #cd div {display:inline-block} #y2026 #cd div:last-child {margin-left:.22em} }
-/* 2027へ白く抜けて着くところ */
-#y2026 #bd {left:0;right:0;top:calc(11% + env(safe-area-inset-top));text-align:center;font-size:min(15.5vw,15vh);line-height:1.12;color:#fff;-webkit-text-stroke:.16em #141414;paint-order:stroke fill;opacity:0;transition:opacity .25s}
-@media (min-aspect-ratio:4/5) { #y2026 #bd {top:17%;font-size:min(9.5vw,15vh);white-space:nowrap} #y2026 #bd br {display:none} }
-#y2026.bd #bd {opacity:1;animation:bd .4s}
-@keyframes bd {0%{transform:scale(1.5) rotate(-4deg)}60%{transform:scale(.97)}}
-#y2026 #wh {position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none;transition:opacity .3s}
-#y2026.ny #wh {opacity:1;transition:opacity .6s}
+/* 年を越えて白く抜けるところ。最後の1枚が抜けるまで道と胡桃だけを見せる。 */
+#y2026 #dt,#y2026 #sc,#y2026 #down {transition:opacity .18s linear}
+#y2026.vortex #dt,#y2026.vortex #sc,#y2026.vortex #down {opacity:0;visibility:hidden;transition:none}
+#y2026 #wh {position:absolute;inset:0;z-index:5;background:#fff;opacity:0;pointer-events:none}
 #y2026 #hint {left:0;right:0;bottom:calc(9% + env(safe-area-inset-bottom));text-align:center;font-size:clamp(16px,3.6vmin,24px);line-height:1.35}
 #y2026 #hint span {background:#fff;color:#0c0c0c;border:2px solid #0c0c0c;border-radius:12px;box-shadow:0 3px 0 #0c0c0c;padding:.35em .9em .4em;display:inline-block}
 /* タイトルと結果: 2025のホームに合わせる(白い余白、＼ ／の見出し、細い線、白いボタン) */
@@ -69,7 +66,7 @@
 @media (hover:hover) { #y2026 #down::after,#y2026 #rkb::after {position:absolute;white-space:nowrap;font-size:12px;opacity:0;transition:opacity .12s} #y2026 #down::after {content:"ホームへ！"} #y2026 #rkb::after {content:"ランキング"} #y2026 #down:hover img,#y2026 #rkb:hover img {opacity:0} #y2026 #down:hover::after,#y2026 #rkb:hover::after {opacity:1} }
 /* 遊び方。「つめ！宇都宮來美」のタイトルにだけ小さく */
 #y2026 #how {margin-top:22px;font-size:13px;font-weight:500;line-height:1.7;color:#808080}
-/* To 2027のタイトル: 2027の円の上にベスト(高さは2026.jsが円に合わせる)、いちばん下にボタン */
+/* To 2027のタイトル: 年の円の上にベスト(高さは2026.jsが円に合わせる)、いちばん下にボタン */
 #y2026.roll #sb {position:absolute;left:0;right:0;top:0;transform:translateY(calc(-100% - 14px))}
 #y2026.roll #st .go {position:absolute;margin:0;bottom:calc(24px + env(safe-area-inset-bottom))}
 /* 小さい画面で黒いマスに重なっても見えるように */

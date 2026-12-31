@@ -99,6 +99,20 @@ const Snd = (() => {
     });
     const air = sounds.air.getChannelData(0);
     sample('pull', .116, (_, i) => air[air.length - 1 - i]);
+
+    // 渦を半周する風。奥へ吸われるにつれて、低い風音から細い風切り音に変わる。
+    sample('swirl', .44, t => {
+      const u = t/.44, sweep = u*u;
+      fast += (.08 + .4*sweep) * (Math.random()*2 - 1 - fast);
+      slow += (.017 + .16*sweep) * (fast - slow);
+      soft += .44 * (fast - slow - soft);
+      return soft * Math.sin(Math.PI*sweep);
+    });
+    // 最後の1枚が抜ける、栓のような丸い音。
+    sample('cork', .14, t => {
+      const p = tau * (780*t - 9*(1-Math.exp(-t/.015)));
+      return (Math.sin(p) + .22*Math.sin(2*p)) * Math.min(1,t/.006) * Math.exp(-t/.033);
+    });
   }
 
   function wake() {
@@ -213,6 +227,24 @@ const Snd = (() => {
       miss();
       play('wood', .22, .8, .105, -.21);
       play('nut', .12, .86, .248, .27);
+    },
+    vortex: timed(() => {
+      // 半周ごとに左右を入れ替えて加速し、1.45秒でぴたりと止める。
+      const turns = [0, .35, .65, .9, 1.11];
+      turns.forEach((at, i) => {
+        const duration = i === 4 ? 1.45-at : .62-.069*i;
+        play('swirl', .22 + i*.028, .44/duration, at, i%2 ? .46 : -.46);
+      });
+      for (let i = 0; i < 20; i++) {
+        const u = i/19, at = 1.34 * u * (1.55 - .55*u);
+        play(i%3 ? 'wood' : 'nut', .16-.06*u, .86+.94*u, at, .65*Math.sin(at*(9+3*at)));
+      }
+      play('pull', .2, .42, 1.17);
+    }),
+    pluck() {
+      play('pull', .19, 1.5);
+      play('cork', .38, 1, .056);
+      play('nut', .13, 1.24, .06);
     },
     flee() { play('air', .23, .54, 0, .32); },
     rew(t) {
