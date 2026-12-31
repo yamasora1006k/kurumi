@@ -70,10 +70,10 @@
   };
 
   const getRanking = async (game, limitCount = 5) => {
-    const snap = await db.collection("ranking").get();
+    // そのゲームの分だけ読む(無料枠は1日5万件の読み取りまで)
+    const snap = await db.collection("ranking").where("game", "==", game).get();
     const filtered = withoutMoved(snap.docs
       .map((d) => ({ id: d.id, ...d.data() }))
-      .filter((d) => d.game === game)
       .map(withYear));
     filtered.sort((a, b) => (Number(b.score) || 0) - (Number(a.score) || 0));
     return filtered.slice(0, limitCount);
