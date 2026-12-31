@@ -63,7 +63,7 @@ const Name = (() => {
   // その名前でこれまでにのせた点と「のせない」にした点の、高い方。これを超えたら自己ベスト
   const top = r => Math.max(Number(lget('sent.' + key(r))), Number(lget('skip.' + key(r))));
   // その名前がランキングに持っている最高点を端末に写す。端末が変わっても、それより低い点を自己ベストにしない
-  const sync = async (name, game) => { try { const best = Math.max(0, ...(await wait(window.firebaseGetRanking(game, Infinity))).filter(d => d.name === name).map(d => Number(d.score) || 0)), k = 'sent.' + key({ name, game }); if (best > Number(lget(k))) lset(k, best); } catch (e) { console.warn(e); } dispatchEvent(new Event('kurumi-best')); };
+  const sync = async (name, game) => { try { const best = Math.max(0, ...(await wait(window.firebaseGetRanking(game, Infinity))).filter(d => d.name === name).map(d => Number(d.score) || 0)), k = 'sent.' + key({ name, game }); unhide(); if (best > Number(lget(k))) lset(k, best); } catch (e) { console.warn(e); } dispatchEvent(new Event('kurumi-best')); };
   /* ゲームの画面に出す「ベスト」(2026の2つ)。名前ごとに端末に残し(top.)、ランキングにある最高点(sent.)の方が高ければそちら。だから端末が変わっても戻る。sync が終わると kurumi-best を投げる。
      名前がないうちの分は best と tower に入っていて、名前ができたらその人のものにする */
   const PLAIN = { '2026':'best', '2026tower':'tower' }; let undo = null;
@@ -89,7 +89,8 @@ const Name = (() => {
   const count = async (kind, game) => { try { const name = cget(NAME); await window.firebaseAddPlay({ kind, game, name, device:name ? '' : device() }); } catch (e) { console.warn(e); } };
 
   // 非表示にした記録(firebase.js の HIDDEN)が端末のベストに残っていたら、代わりの最高点に戻す。残すと、それを超えるまで新しい記録がのらない
-  for (const h of window.firebaseHidden || []) for (const k of ['sent.', 'top.']) if (Number(lget(k + key(h))) === h.score) lset(k + key(h), h.best);
+  const unhide = () => { for (const h of window.firebaseHidden || []) for (const k of ['sent.', 'top.']) if (Number(lget(k + key(h))) === h.score) lset(k + key(h), h.best); };
+  unhide();
   flush();
   return { get:() => cget(NAME), pin:() => pins()[cget(NAME)] || '', set:n => cset(NAME, n), asked:() => !!cget(ASKED), later:() => { count('later', ''); cset(ASKED, '1'); }, ask, hide, hold, unhold:drop, send, skip, top, sync, place, count, best, setBest, lend };
 })();

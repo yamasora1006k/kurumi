@@ -69,6 +69,42 @@
     { id: "mIgjbzBfIvX7cm1OB1FT", name: "😛", game: "2026", score: 1000058905980, best: 112860 }
   ];
 
+  // 自動で外れたけれど、正しいと分かった記録の id。ここに足すと一覧に戻る
+  const CLEARED = [];
+
+  // だれにも出せない記録か。まちがって外さないよう、完璧な自動プレイで測った上限より、だいぶゆるくしてある。
+  // 上限ぎりぎりの記録や、周回数や時間までつじつまを合わせた記録は見つけられない(持ち主が見て HIDDEN に足す)
+  const OPENED = Date.parse("2026-12-31T12:30:00+09:00"); // 2026のゲームを公開した時刻
+  const RUN_SINCE = Date.parse("2026-12-31T19:00:00+09:00"); // 周回数などを残すようにした時刻
+  const LIMIT = { "2026tower": 1000, KurumiChoice: 150, 2025: 2e6 };
+  const impossible = (d, bestOf) => {
+    const score = Number(d.score), sec = Number(d.sec), z01 = Number(d.z01);
+    if (!Number.isFinite(score)) return true;
+    if (d.game !== "2026") return score > (LIMIT[d.game] ?? Infinity);
+    // 引きついだ点は、前の名前の最高点まで
+    if (d.from) return score > bestOf(d.from);
+    // 開いたままの古いページからは、周回数などがつかずに届く。人の最高の2倍あまりまでは、そのまま出す
+    if (d.sec == null) return d.t >= RUN_SINCE && score > 5e7;
+    return !(score <= 1e4 + 1500 * sec * sec) || !(z01 >= 0 && z01 <= 10 + 1.7 * sec)
+      || d.t != null && (sec + z01 * 0.33) * 1000 > d.t - OPENED; // 「0.01秒」は、1回に0.34秒止まる
+  };
+  // 一覧に出す記録だけを返す。自動で外した分は HIDDEN にも入れ、本人のベストとお知らせに使う
+  const visible = (all) => {
+    const best = new Map(), out = [], key = (d, name = d.name) => d.game + "/" + name;
+    for (const d of [...all].sort((a, b) => (a.t ?? Infinity) - (b.t ?? Infinity))) {
+      const known = HIDDEN.find((h) => h.id === d.id);
+      if (known && !known.auto) continue;
+      if (!CLEARED.includes(d.id) && impossible(d, (name) => best.get(key(d, name)) || 0)) {
+        if (!known) HIDDEN.push({ id: d.id, name: d.name, game: d.game, score: Number(d.score), best: 0, auto: true });
+        continue;
+      }
+      best.set(key(d), Math.max(best.get(key(d)) || 0, Number(d.score)));
+      out.push(d);
+    }
+    for (const h of HIDDEN) if (h.auto) h.best = best.get(key(h)) || 0;
+    return out;
+  };
+
   // 名前を変えた人の、それまでの記録(前の名前のもの)を外す。最高点は新しい名前の記録に引きついである。
   // 消すことはできない決まりなので、読むときに古い順にたどる。前の名前であとからのせた記録は残る
   const withoutMoved = (list) => {
@@ -114,8 +150,8 @@
       if (snap.metadata?.fromCache) throw new Error("offline");
       const map = new Map((base?.list || []).map((d) => [d.id, d]));
       for (const doc of snap.docs) {
-        const { name, score, game, from, createdAt } = doc.data();
-        map.set(doc.id, { id: doc.id, name, score, game, from, t: createdAt?.toMillis?.() });
+        const { name, score, game, from, sec, z01, createdAt } = doc.data();
+        map.set(doc.id, { id: doc.id, name, score, game, from, sec, z01, t: createdAt?.toMillis?.() });
       }
       const list = [...map.values()];
       try {
@@ -133,7 +169,7 @@
   const getRanking = async (game, limitCount = 5) => {
     reading = reading || readRanking().finally(() => { reading = null; });
     const all = await reading;
-    const filtered = withoutMoved(all.filter((d) => d.game === game && !HIDDEN.some((h) => h.id === d.id)).map(withYear));
+    const filtered = withoutMoved(visible(all).filter((d) => d.game === game).map(withYear));
     filtered.sort((a, b) => (Number(b.score) || 0) - (Number(a.score) || 0));
     return filtered.slice(0, limitCount);
   };
