@@ -84,6 +84,9 @@
   // 本人の端末のベストを戻すのは name.js、ホームのお知らせは welcome.js
   const HIDDEN = [
     { id: "xygGoV2suMfAE0RQdopg", name: "あおくん", game: "2026", score: 281252060, best: 22342970 },
+    // この2件は、画面の操作を通さずに動かしたもの(replays に跳ぶ操作が残っていない)
+    { id: "4j4V6itVcSRtsXgBcztz", name: "あおくん", game: "2026", score: 22990050, best: 22342970 },
+    { id: "47i13YQ3ZkBMpwztSIR5", name: "あおくん", game: "2026", score: 38733830, best: 22342970 },
     { id: "mIgjbzBfIvX7cm1OB1FT", name: "😛", game: "2026", score: 1000058905980, best: 112860 }
   ];
 
