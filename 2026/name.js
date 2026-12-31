@@ -22,6 +22,8 @@ const Name = (() => {
     </div>
   </div>`);
   const modal = document.getElementById('save-modal'), input = document.getElementById('save-name-input'), pin = document.getElementById('save-pin-input'), no = modal.querySelector('.save-modal__cancel'), ok = modal.querySelector('.save-modal__submit'), err = modal.querySelector('.save-modal__error');
+  // ホームに「PASS: 数字」を出すため、入れた数字をこの端末にだけ残す(名前ごと)。友達が代わりに入れたとき(guest)は残さない
+  const pins = () => { try { return JSON.parse(lget('pins') || '{}') || {}; } catch (e) { return {}; } };
   let cur = null, busy = false, tried = '';
   const hide = () => { if (!cur) return; cur = null; input.blur(); pin.blur(); pin.value = ''; modal.classList.add('is-hidden'); modal.setAttribute('aria-hidden', 'true'); };
   const cancel = () => { if (busy || !cur) return; const c = cur; hide(); c.cancel && c.cancel(); };
@@ -30,7 +32,7 @@ const Name = (() => {
     if (!name) { input.focus(); return; } if (!/^[0-9]{6}$/.test(num)) { err.textContent = '数字を6桁で入れてね'; pin.focus(); return; }
     if (/2025$/.test(name.normalize('NFKC'))) { err.textContent = '2025で終わる名前は、去年の記録用なので使えません'; input.focus(); return; }
     busy = true; ok.disabled = no.disabled = true; ok.textContent = '…'; let mine = '';
-    try { const from = cget(NAME), c = await claim(name, num); mine = c.name; if (mine && o.move) await move(from, mine, c.fresh); if (!mine) { err.textContent = 'この名前はもう使われています。自分の名前なら、数字をたしかめてね'; pin.select(); } } catch (e) { console.warn(e); err.textContent = 'つながりませんでした。もう一度おしてね'; }
+    try { const from = cget(NAME), c = await claim(name, num); mine = c.name; if (mine && !o.guest) lset('pins', JSON.stringify({ ...pins(), [mine]:num })); if (mine && o.move) await move(from, mine, c.fresh); if (!mine) { err.textContent = 'この名前はもう使われています。自分の名前なら、数字をたしかめてね'; pin.select(); } } catch (e) { console.warn(e); err.textContent = 'つながりませんでした。もう一度おしてね'; }
     busy = false; ok.disabled = no.disabled = false; ok.textContent = '完了'; if (mine) { hide(); o.done(mine); } };
   const ask = o => { cur = o; modal.querySelector('b').textContent = o.title; modal.querySelector('p').textContent = o.text + (o.hint || '数字は、端末が変わったときに使います。銀行などと同じ番号はやめてね。'); no.textContent = o.no || 'キャンセル'; input.value = o.value || ''; pin.value = err.textContent = ''; modal.classList.remove('is-hidden'); modal.setAttribute('aria-hidden', 'false'); if (o.focus !== false) input.focus(); };
   no.addEventListener('click', cancel);
@@ -61,7 +63,14 @@ const Name = (() => {
   // その名前でこれまでにのせた点と「のせない」にした点の、高い方。これを超えたら自己ベスト
   const top = r => Math.max(Number(lget('sent.' + key(r))), Number(lget('skip.' + key(r))));
   // その名前がランキングに持っている最高点を端末に写す。端末が変わっても、それより低い点を自己ベストにしない
-  const sync = async (name, game) => { try { const best = Math.max(0, ...(await wait(window.firebaseGetRanking(game, Infinity))).filter(d => d.name === name).map(d => Number(d.score) || 0)), k = 'sent.' + key({ name, game }); if (best > Number(lget(k))) lset(k, best); } catch (e) { console.warn(e); } };
+  const sync = async (name, game) => { try { const best = Math.max(0, ...(await wait(window.firebaseGetRanking(game, Infinity))).filter(d => d.name === name).map(d => Number(d.score) || 0)), k = 'sent.' + key({ name, game }); if (best > Number(lget(k))) lset(k, best); } catch (e) { console.warn(e); } dispatchEvent(new Event('kurumi-best')); };
+  /* ゲームの画面に出す「ベスト」(2026の2つ)。名前ごとに端末に残し(top.)、ランキングにある最高点(sent.)の方が高ければそちら。だから端末が変わっても戻る。sync が終わると kurumi-best を投げる。
+     名前がないうちの分は best と tower に入っていて、名前ができたらその人のものにする */
+  const PLAIN = { '2026':'best', '2026tower':'tower' }; let undo = null;
+  const best = game => { const n = cget(NAME), g = Number(lget(PLAIN[game])); if (!n) return g; const k = key({ name:n, game }); if (g > 0) { lset('top.' + k, Math.max(g, Number(lget('top.' + k)))); lset(PLAIN[game], ''); } return Math.max(Number(lget('top.' + k)), Number(lget('sent.' + k))); };
+  const setBest = (game, score) => { const n = cget(NAME); undo = { game, name:n, score, old:best(game) }; lset(n ? 'top.' + key({ name:n, game }) : PLAIN[game], score); };
+  // ゲームの結果で友達の名前に変えたとき。いまの点は、前の人のベストから外して友達のものにする
+  const lend = (name, game, score) => { const from = cget(NAME); cset(NAME, name); if (!PLAIN[game] || from === name) return; if (undo && undo.game === game && undo.name === from && undo.score === score) lset('top.' + key({ name:from, game }), undo.old); undo = null; const k = 'top.' + key({ name, game }); lset(k, Math.max(score, Number(lget(k)))); };
   /* 名前を変えたとき、それまでの最高点を新しい名前に引きつぐ(前の名前は from に残し、一覧から外す)。
      新しく登録した名前か、この端末で前に使っていた自分の名前(mine)へ変えたときだけ。ほかの登録済みの名前なら、別の人に代わったとみてうつさない */
   const GAMES = ['2026', '2026tower', '2025', 'KurumiChoice'];
@@ -70,6 +79,7 @@ const Name = (() => {
     cset(NAME, to); lset('mine', JSON.stringify([...new Set([...mine, to])]));
     lset('pend', JSON.stringify(pend().map(r => r.name === from ? { ...r, name:to } : r).filter(r => r.from !== r.name))); // まだのせていない分
     GAMES.forEach((game, i) => { if (best[i] > 0) hold({ name:to, score:best[i], game, from }); const k = 'skip.' + key({ name:to, game }); lset(k, Math.max(Number(lget(k)), Number(lget('skip.' + key({ name:from, game }))))); });
+    for (const game in PLAIN) { const k = 'top.' + key({ name:to, game }); lset(k, Math.max(Number(lget(k)), Number(lget('top.' + key({ name:from, game }))))); }
     await flush(); };
   const skip = r => { drop(r); lset('skip.' + key(r), Math.max(r.score, Number(lget('skip.' + key(r))))); };
 
@@ -79,5 +89,5 @@ const Name = (() => {
   const count = async (kind, game) => { try { const name = cget(NAME); await window.firebaseAddPlay({ kind, game, name, device:name ? '' : device() }); } catch (e) { console.warn(e); } };
 
   flush();
-  return { get:() => cget(NAME), set:n => cset(NAME, n), asked:() => !!cget(ASKED), later:() => { count('later', ''); cset(ASKED, '1'); }, ask, hide, hold, unhold:drop, send, skip, top, sync, place, count };
+  return { get:() => cget(NAME), pin:() => pins()[cget(NAME)] || '', set:n => cset(NAME, n), asked:() => !!cget(ASKED), later:() => { count('later', ''); cset(ASKED, '1'); }, ask, hide, hold, unhold:drop, send, skip, top, sync, place, count, best, setBest, lend };
 })();

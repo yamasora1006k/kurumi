@@ -3,7 +3,8 @@
   const $ = i => document.getElementById(i), root = $('y2026'), tw = $('tw'), cu = $('cu'), touch = matchMedia('(pointer:coarse)').matches;
   const fx = Impact(root), beat = Snd.timing;
   const mem = { get:k => { try { return +localStorage.getItem('k001.' + k) || 0; } catch (e) { return 0; } }, set:(k, v) => { try { localStorage.setItem('k001.' + k, v); } catch (e) {} } };
-  let G, mode = 'st', best = mem.get('tower'), blocks = [], began = false, last = 0, over = 0, shown = 0, P = null, bonus = null, want = null, seen = LIMIT;
+  const bestOf = () => Name.best ? Name.best('2026tower') : mem.get('tower');
+let G, mode = 'st', best = bestOf(), blocks = [], began = false, last = 0, over = 0, shown = 0, P = null, bonus = null, want = null, seen = LIMIT;
   const size = () => { const e = $('br'); return parseFloat(getComputedStyle(cu.firstChild || tw.querySelector('.bk') || e).width) || 80; };
   const mk = (c, o) => { const e = document.createElement('div'); e.className = 'bk' + (o ? ' o' : ''); e.textContent = c; return e; };
   const say = (t, small) => { const e = $('ms'); fx.stop(e); e.textContent = t; e.className = 'h' + (small ? ' s' : ''); void e.offsetWidth; e.classList.add('on'); };
@@ -83,7 +84,7 @@
   const hint = () => { $('hint').innerHTML = '<span>' + (G.real ? (touch ? 'タップで積む' : 'スペースで積む') : (touch ? 'ちがう字は、横にスワイプ' : 'ちがう字は、← → ではじく')) + '</span>'; };
   const wipe = () => { fx.clear(); bonus = null; tw.classList.remove('bonus'); tw.querySelectorAll('.bk').forEach(e => e.remove()); blocks = []; };
   function start() { Snd.init(); Snd.towerStart(); wipe(); Rank.close(); G = Tower(Math.random() * 1e9 | 0); mode = 'play'; began = false; want = null; seen = LIMIT; $('bk').className = 'h'; over = 0; root.classList.add('playing'); $('st').classList.remove('on'); $('re').classList.remove('on'); $('ms').className = 'h'; $('bl').style.bottom = `calc(var(--b) * ${best})`; $('bl').textContent = 'ベスト ' + best + '段'; $('bl').classList.toggle('on', best > 0); cu.replaceChildren(); cam(); events(); }
-  function result() { mode = 're'; shown = performance.now(); const n = G.n, old = best; if (n > best) { fx.record(Snd.record()); best = n; mem.set('tower', n); } root.classList.remove('playing'); $('nn').textContent = $('tm').textContent = ''; $('rw').textContent = G.names ? '宇都宮來美 ×' + G.names : '時間切れ'; $('rs').textContent = n + '段'; $('rs').style.fontSize = '84px'; $('rb').textContent = n > old ? '自己ベスト' : n === old ? 'ベストと同じ' : 'ベストまで あと ' + (old - n) + '段'; $('re').classList.add('on'); Rank.result(n); }
+  function result() { mode = 're'; shown = performance.now(); const n = G.n, old = best; if (n > best) { fx.record(Snd.record()); best = n; if (Name.setBest) Name.setBest('2026tower', n); else mem.set('tower', n); } root.classList.remove('playing'); $('nn').textContent = $('tm').textContent = ''; $('rw').textContent = G.names ? '宇都宮來美 ×' + G.names : '時間切れ'; $('rs').textContent = n + '段'; $('rs').style.fontSize = '84px'; $('rb').textContent = n > old ? '自己ベスト' : n === old ? 'ベストと同じ' : 'ベストまで あと ' + (old - n) + '段'; $('re').classList.add('on'); Rank.result(n); }
   // 積む、はじく。連打のまま結果を飛ばさないよう、結果は少し待ってから受ける
   const menu = () => { if (mode === 're' && performance.now() - shown > 800) { start(); return true; } return mode !== 'play'; };
   // 字が見えてから受け付けるまでのわずかな間に押された分は、捨てずに受け付けた瞬間に動かす
@@ -107,6 +108,6 @@
   // そっくりな字だけ書体が遅れて変わると見分けがつくので、出る字は先に全部読み込む
   const font = '700 40px "M PLUS Rounded 1c"'; document.fonts.load(font, NAME.join('') + Object.values(FAKE).join('') + EASY).catch(() => {});
   $('nm').innerHTML = NAME.map(c => `<i>${c}</i>`).join(''); NAME.forEach(c => put(c)); tw.style.transform = ''; /* タイトルは5段ぜんぶ見せる */ $('st').classList.add('on');
-  $('sb').textContent = best ? 'ベスト ' + best + '段' : '名前がそろうと、時間が戻る'; $('how').innerHTML = '名前の字なら積む、ちがう字ははじく<br>' + (touch ? 'タップで積む、横にスワイプではじく' : 'スペースで積む、← → ではじく');
+  const showBest = () => { best = bestOf(); $('sb').textContent = best ? 'ベスト ' + best + '段' : '名前がそろうと、時間が戻る'; }; showBest(); addEventListener('kurumi-best', showBest); $('how').innerHTML = '名前の字なら積む、ちがう字ははじく<br>' + (touch ? 'タップで積む、横にスワイプではじく' : 'スペースで積む、← → ではじく');
   requestAnimationFrame(frame);
 })();

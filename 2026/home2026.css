@@ -8,8 +8,8 @@
 #y2026 .game-label { font-size: 24px; margin-bottom: 0; }
 #y2026 #card-to2027 { background-image: url("thumb-to2027.jpg"); background-position: 50% 42%; }
 #y2026 #card-tower { background-image: url("thumb-tower.jpg"); background-position: 50% 50%; }
-/* 左上の年の下に「NAME: 名前」。2025と2026の両方。押すと変えられる(welcome.js) */
-.my-name { position: absolute; left: 52px; top: 74px; z-index: 5; font: inherit; font-size: 16px; font-weight: 700; line-height: 1.2; color: var(--ink); background: none; border: 0; border-radius: 6px; padding: 10px 0; cursor: pointer; }
+/* 左上の年の下に「NAME: 名前」と「PASS: 数字」。2025と2026の両方。押すと変えられる(welcome.js) */
+.my-name { position: absolute; left: 52px; top: 74px; z-index: 5; font: inherit; font-size: 16px; font-weight: 700; line-height: 1.7; text-align: left; color: var(--ink); background: none; border: 0; border-radius: 6px; padding: 10px 0; cursor: pointer; }
 .my-name span { text-decoration: underline; text-underline-offset: 5px; text-decoration-thickness: 2px; }
 .my-name:hover { opacity: 0.6; }
 .my-name:focus-visible { outline: 2px solid rgba(0, 0, 0, 0.3); outline-offset: 3px; }
@@ -24,7 +24,8 @@
 /* スマホの横向き: 2枚を横に並べたまま低くする */
 @media (max-height: 520px) and (min-aspect-ratio: 1/1) {
   #y2026 .page { padding-top: 18px; }
-  #y2026 .my-name { left: 136px; top: 21px; font-size: 14px; } /* 見出しと重なるので、年の右に */
+  .my-name { left: 136px; top: 18px; font-size: 14px; line-height: 1.5; padding: 4px 0; }
+  #y2026 .my-name { top: 10px; } /* 見出しと重なるので、年の右に */
   #y2026 .main-area { flex-direction: row; gap: 40px; }
   #y2026 .card { width: min(36vw, 300px); height: auto; aspect-ratio: 380 / 210; }
   #y2026 .game-label { font-size: 18px; }

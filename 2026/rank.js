@@ -10,7 +10,7 @@ const Rank = (() => {
     try { await Name.send(r); } catch (e) { console.warn(e); say('つながらないので、あとでのせます'); return; }
     try { say(await Name.place(r) + '位にのせました'); } catch (e) { say('ランキングにのせました'); } };
   // 名前を押すと変えられる(友達に貸したとき用)。窓が開いている間は待つ
-  const rename = () => { const r = rec; if (!r) return; clearTimeout(timer); Name.ask({ title:'名前を変える', text:'ほかの人に代わったとき用です。いままでの記録は、前の名前のまま残ります。', hint:'数字は今までと同じで大丈夫です。', cancel:() => { timer = setTimeout(commit, WAIT); }, done:async n => { drop(r); Name.set(n); const my = turn; await Name.sync(n, GAME); if (my === turn) result(score); } }); };
+  const rename = () => { const r = rec; if (!r) return; clearTimeout(timer); Name.ask({ guest:true, title:'名前を変える', text:'ほかの人に代わったとき用です。いままでの記録は、前の名前のまま残ります。', hint:'数字は今までと同じで大丈夫です。', cancel:() => { timer = setTimeout(commit, WAIT); }, done:async n => { drop(r); if (Name.lend) Name.lend(n, GAME, r.score); else Name.set(n); const my = turn; await Name.sync(n, GAME); if (my === turn) result(score); } }); };
   const drop = r => { rec = null; Name.unhold(r); };
   function result(s) { turn++; score = s; rec = null; clearTimeout(timer); show(''); const name = Name.get(); save.style.display = s > 0 && !name ? '' : 'none'; if (!name || !(s > 0)) return;
     const r = { name, score:s, game:GAME }; if (s <= Name.top(r)) return;
