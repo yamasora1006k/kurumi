@@ -68,7 +68,17 @@
 #y2026 #how {margin-top:22px;font-size:13px;font-weight:500;line-height:1.7;color:#808080}
 /* To 2027のタイトル: 年の円の上にベスト(高さは2026.jsが円に合わせる)、いちばん下にボタン */
 #y2026.roll #sb {position:absolute;left:0;right:0;top:0;transform:translateY(calc(-100% - 14px))}
-#y2026.roll #st .go {position:absolute;margin:0;bottom:calc(24px + env(safe-area-inset-bottom))}
+#y2026.roll .modes {position:absolute;bottom:calc(35px + env(safe-area-inset-bottom));display:grid;grid-template-columns:1fr 1fr;gap:10px;width:min(290px,100% - 24px)}
+#y2026.roll .modes .go {margin:0;padding-inline:4px;pointer-events:auto;cursor:pointer}
+#y2026.roll .modes .go:active {transform:translateY(2px);box-shadow:0 1px #141414}
+#y2026 #hard {background:#f59563}
+#y2026 #hardNote {position:absolute;top:calc(100% + 8px);right:0;width:calc(50% - 5px);font-size:11px;line-height:1.4}
+#y2026 #modesBack {display:none;color:inherit;font-size:14px;pointer-events:auto;margin-top:22px}
+#y2026.hard #modesBack {display:block}
+#y2026.hard #re #sa,#y2026.hard #re #ra {display:none}
+@media (max-width:410px) {
+  #y2026.roll:has(#st.on) :is(#snd,#rkb) {bottom:calc(99px + env(safe-area-inset-bottom))}
+}
 /* 小さい画面で黒いマスに重なっても見えるように */
 #y2026 #rkb img {filter:drop-shadow(0 0 1px #fff) drop-shadow(0 0 1px #fff)}
 @media (max-height:450px) { #y2026 #how {font-size:11px} }

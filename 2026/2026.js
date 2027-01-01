@@ -112,8 +112,9 @@ function reward() {
 }
 /* 操作の記録(replay.js)。どの端末でも同じ結果に再現できるよう、ルールは決まった細かさ(STEP)で進める。古いページが残っていて replay.js がなくても遊べる */
 const STEP = 1 / 240, hasRec = typeof Replay !== 'undefined', rec = hasRec && Replay.Recorder(), PL = hasRec && window.REPLAY ? Replay.Player(window.REPLAY.data) : null; let acc = 0, speed = 1;
-const op = (k, back = 0) => { if (PL || G.dead || G.done) return; const ms = Math.round(min(.1, back) * 1000); if (rec) rec.add(k, ms); if (k === 'L') G.move(-1); else if (k === 'R') G.move(1); else if (k === 'D') G.drop(); else G.jump(ms / 1000); };
+const op = (k, back = 0) => { if (PL || G.dead || G.done) return; const ms = Math.round(min(.1, back) * 1000); if (rec && !hard) rec.add(k, ms); if (k === 'L') G.move(-1); else if (k === 'R') G.move(1); else if (k === 'D') G.drop(); else G.jump(ms / 1000); };
 /* 状態 */
+let hard = false;
 let G, mode = 'st', fz = 0, kick = 0, shake = 0, sq = 0, roll = 0, fall = {}, camX = 0, last = 0, deadT = 0, fy = 0, tut = 0, vy = 0, disp = 0, cel = 0; const mem = { get:k => { try { return +localStorage.getItem('k001.' + k) || 0; } catch (e) { return 0; } }, set:(k, v) => { try { localStorage.setItem('k001.' + k, v); } catch (e) {} } }; const bestOf = () => Name.best ? Name.best('2026') : mem.get('best'); let best = bestOf(), bestR = mem.get('row'); tut = mem.get('tut');
 const hint = t => { $('hint').innerHTML = t ? '<span>' + t + '</span>' : ''; }, pulse = (e, c) => { e.classList.remove(c); void e.offsetWidth; e.classList.add(c); }, touch = matchMedia('(pointer:coarse)').matches;
 const begin = () => { Rank.close(); $('st').classList.remove('on'); $('re').classList.remove('on'); $('z').classList.remove('on'); $('snd').style.display = 'none'; root.classList.add('playing'); hint(''); };
@@ -128,13 +129,19 @@ function start(m = 0, resume = false) {
     rewind(course, G.day, .9);
   }
 }
-function result() { resetFX(); mode = 're'; root.classList.remove('playing'); const s = Math.round(G.score), nb = s > best, [m, d] = G.dateOf(G.day); $('rw').textContent = (G.lap ? G.lap + 1 + '周目 ' : '') + (G.dead === 2 ? m + 1 + '.' + d + ' に置いていかれた' : m + 1 + '.' + d + ' で落ちた'); $('cm').textContent = m + 1 + '月から'; $('cm').style.display = m || G.lap ? '' : 'none'; $('rs').textContent = fmt(s); $('rs').style.fontSize = min(84, 500 / fmt(s).length) + 'px'; $('rb').textContent = nb ? best ? '自己ベスト +' + fmt(s - best) : '自己ベスト' : 'ベストまで あと ' + fmt(best - s); Rank.result(s, { laps:G.lap + 1, z01:G.z01, sec:Math.round(G.t), rec:rec ? rec.text() : '' }); if (nb) { fx.record(Snd.record()); best = s; if (Name.setBest) Name.setBest('2026', s); else mem.set('best', s); } const far = G.lap ? G.END : floor(G.z); if (far > bestR) { bestR = far; mem.set('row', bestR); } hint(''); $('re').classList.add('on'); $('snd').style.display = ''; }
+function result() { resetFX(); mode = 're'; root.classList.remove('playing'); const s = Math.round(G.score), nb = s > best, [m, d] = G.dateOf(G.day); $('rw').textContent = (G.lap ? G.lap + 1 + '周目 ' : '') + (G.dead === 2 ? m + 1 + '.' + d + ' に置いていかれた' : m + 1 + '.' + d + ' で落ちた'); $('cm').textContent = m + 1 + '月から'; $('cm').style.display = m || G.lap ? '' : 'none'; $('rs').textContent = fmt(s); $('rs').style.fontSize = min(84, 500 / fmt(s).length) + 'px';
+  if (hard) {
+    $('rb').textContent = 'ハード　ランキング対象外';
+  } else {
+    $('rb').textContent = nb ? best ? '自己ベスト +' + fmt(s - best) : '自己ベスト' : 'ベストまで あと ' + fmt(best - s); Rank.result(s, { laps:G.lap + 1, z01:G.z01, sec:Math.round(G.t), rec:rec ? rec.text() : '' }); if (nb) { fx.record(Snd.record()); best = s; if (Name.setBest) Name.setBest('2026', s); else mem.set('best', s); } const far = G.lap ? G.END : floor(G.z); if (far > bestR) { bestR = far; mem.set('row', bestR); }
+  }
+  hint(''); $('re').classList.add('on'); $('snd').style.display = ''; }
 function events() { for (const e of G.ev) { if (e.k === 'today') {
     const clock = Snd.today(G.streak);
     const i = (G.streak - 1) % 5;
     fx.bounce($('sv'), .07 + .025*i, 155, -clock());
     if (i === 4) pickup = clock;
-    burst(5, e.l, .1, G.z, 1.6); if (!(tut & 1) && G.got > 3) { tut |= 1; mem.set('tut', tut); hint(''); } } else if (e.k === 'miss') Snd.miss(); else if (e.k === 'jump') { Snd.jump(); sq = -.22; if (!(tut & 2)) { tut |= 2; mem.set('tut', tut); hint(''); } } else if (e.k === 'land') { Snd.land(); sq = .26; shake = max(shake, .05); burst(4, G.x, .05, G.z, 1.2); } else if (e.k === 'move') Snd.move(e.a); else if (e.k === 'near') { Snd.near(); $('n').textContent = max(.02, e.e).toFixed(2) + '秒　+' + fmt(e.p); pulse($('n'), 'on'); } else if (e.k === 'z01') { perfect = Snd.z01(); fz = Snd.timing.perfect/1000; kick = 1; pulse($('z'), 'on'); burst(26, G.x, .2, G.z, 4); U.inv.value = 1; root.classList.add('iv'); if (navigator.vibrate) navigator.vibrate(30); } else if (e.k === 'dead') { Snd.dead(); shake = .3; hint(''); } else if (e.k === 'done') { Snd.done(); finishYear(); shake = .2; burst(40, G.x, .5, G.z, 5); hint(''); } } G.ev.length = 0; }
+    burst(5, e.l, .1, G.z, 1.6); if (!(tut & 1) && G.got > 3) { tut |= 1; if (!hard) mem.set('tut', tut); hint(''); } } else if (e.k === 'miss') Snd.miss(); else if (e.k === 'jump') { Snd.jump(); sq = -.22; if (!(tut & 2)) { tut |= 2; if (!hard) mem.set('tut', tut); hint(''); } } else if (e.k === 'land') { Snd.land(); sq = .26; shake = max(shake, .05); burst(4, G.x, .05, G.z, 1.2); } else if (e.k === 'move') Snd.move(e.a); else if (e.k === 'near') { Snd.near(); $('n').textContent = max(.02, e.e).toFixed(2) + '秒　+' + fmt(e.p); pulse($('n'), 'on'); } else if (e.k === 'z01') { perfect = Snd.z01(); fz = Snd.timing.perfect/1000; kick = 1; pulse($('z'), 'on'); burst(26, G.x, .2, G.z, 4); U.inv.value = 1; root.classList.add('iv'); if (navigator.vibrate) navigator.vibrate(30); } else if (e.k === 'dead') { Snd.dead(); shake = .3; hint(''); } else if (e.k === 'done') { Snd.done(); finishYear(); shake = .2; burst(40, G.x, .5, G.z, 5); hint(''); } } G.ev.length = 0; }
 /* 表題は To 2027。新年を初めて迎えたら前年の道を走り、到達後はその年の道から続ける。
    何年かぶりに遊ぶときも、過ぎた年を何周も消化しなくてよい。 */
 let reachedYear = mem.get('reachedYear');
@@ -195,7 +202,7 @@ function party(g) {
     if (a < revealAt) { $('dt').textContent = G.arrived; return; }
     G.revealed = true;
     G.goAt += revealAt;
-    if (!PL) { reachedYear = G.arrived; mem.set('reachedYear', reachedYear); }
+    if (!PL && !hard) { reachedYear = G.arrived; mem.set('reachedYear', reachedYear); }
     $('dt').textContent = targetYear();
     Snd.move();
     return;
@@ -220,8 +227,8 @@ function rewind(o, from, dur) {
   if (PL) G = PL.next();
   else {
     const seed = (random() * 1e9) | 0;
-    G = Sim(seed, o);
-    if (rec) rec.begin(o.keep ? 'n' : 'lap' in o ? 'r' : 'f', seed, o.m || 0, o.lap || 0, G.year);
+    G = Sim(seed, { ...o, hard });
+    if (rec && !hard) rec.begin(o.keep ? 'n' : 'lap' in o ? 'r' : 'f', seed, o.m || 0, o.lap || 0, G.year);
   }
   // 年をまたいで巻き戻すときも、平年・うるう年のどちらでも12/31から始める。
   RW = { t:0, from:fromEnd ? G.days - 1 : min(from, G.days - 1), to:G.day, z:G.z, dur };
@@ -343,7 +350,7 @@ function frame(now) {
   requestAnimationFrame(frame); if (!vis) { last = now; return; } let dt = min(.05, (now - last) / 1000 || 0); last = now; for (let i = 0; i < speed; i++) tick(dt); }
 function tick(dt) {
   let g = dt; if (fz > 0) { fz -= dt; g = dt * .03; if (fz <= 0) { U.inv.value = 0; root.classList.remove('iv'); } }
-  if (mode === 'rw') rwTick(dt); else if (mode !== 'st') { for (acc += g; acc >= STEP; acc -= STEP) if (PL && !G.intro) PL.step(); else { G.step(STEP); if (rec) rec.step(); } events(); if (G.done) party(g); if (G.dead) { deadT += g; if (G.dead) { vy -= 26 * g; fy += vy * g; } if (deadT > .55 && mode === 'play') result(); } if (!(tut & 2) && mode === 'play' && G.air < 0) { let a = 0; for (let i = 1; i < 6; i++) if (!G.on(floor(G.z) + i, G.lane)) a = 1; if (a && G.z > 20) hint(touch ? '穴は、上にスワイプでジャンプ' : '穴は、スペースでジャンプ'); } }
+  if (mode === 'rw') rwTick(dt); else if (mode !== 'st') { for (acc += g; acc >= STEP; acc -= STEP) if (PL && !G.intro) PL.step(); else { G.step(STEP); if (rec && !hard) rec.step(); } events(); if (G.done) party(g); if (G.dead) { deadT += g; if (G.dead) { vy -= 26 * g; fy += vy * g; } if (deadT > .55 && mode === 'play') result(); } if (!(tut & 2) && mode === 'play' && G.air < 0) { let a = 0; for (let i = 1; i < 6; i++) if (!G.on(floor(G.z) + i, G.lane)) a = 1; if (a && G.z > 20) hint(touch ? '穴は、上にスワイプでジャンプ' : '穴は、スペースでジャンプ'); } }
   // 日付のマス。1歩に満たない分は、描く間だけ先へ進めておく(なめらかに見せるため)
   const z0 = G.z; if (mode === 'play' && !G.dead) G.z += acc * G.v;
   const zr = floor(G.z), ny = G.after * 2.4, flee = G.fl ? min(1, escapeAge() / .6) : 0;
@@ -361,16 +368,22 @@ function tick(dt) {
     const off = q.sl ? G.off(r) : 0;
     for (let l = -2; l <= 2; l++) {
       const collapse = q.breaks?.[l+2];
-      if (r >= 0 && !q.on[l+2] && (!collapse || dist < 2)) continue;
+      if (r >= 0 && !q.on[l+2] && (!collapse || dist < (collapse==='chain' ? 0 : 2))) continue;
       const id = r*9 + l, rn = ((sin(id*12.9898)*43758.5453)%1+1)%1, td = r >= 0 && q.today === l;
       let y=0, rx=0, rz=0, x=l, z=-(r+.5), k=td ? q.got ? 0 : 1 : 0;
-      if (r === bestR && bestR > 12 && !td) k=2;
+      if (!hard && r === bestR && bestR > 12 && !td) k=2;
       const lone = r < zr && G.dead !== 2 && l === Math.round(G.x) && !G.on(r + 1, l), gone = r < G.END && (r < G.z - lead - .5 + rn * 1.5 || lone && r > zr - 3) && mode !== 'rw'; if (gone && !fall[id]) fall[id] = .001; if (fall[id]) { const t = fall[id] += g; y = -9 * t * t; rx = t * (rn * 5 - 2.5); rz = t * (rn * 7 % 1 * 5 - 2.5); if (y < -14) continue; } else if (r >= G.END) { const e = 1 - ny * 1.6 + (r - G.END - 5) * .09 + rn * .3; if (e > 1) continue; const f = max(0, escapeAge() / .6) * (G.fl || 0); y = -max(0, e) * max(0, e) * 9 - f * f * (9 + 14 * rn); if (y < -40) continue; rx = f * (rn - .5) * 2; rz = f * (rn * 7 % 1 - .5) * 2; } else if (mode === 'rw' && r < G.z - lead) { const e = (G.z - lead - r) * .5; y = -e * e; rx = e * (rn - .5); rz = e * (rn * 7 % 1 - .5); } else if (r < G.z - lead + 1.6) y = sin(last * .05 + rn * 9) * .035; else if (r > zr + FAR - 14) { const e = (r - G.z - FAR + 14) / 14; y = -max(0, e) * max(0, e) * 6 * (.4 + rn); }
       if (!fall[id] && td && q.got) { q.p = (q.p || 0) + g; y -= max(0, .16 * sin(min(1, q.p * 5) * PI)); }
 
       if (collapse && !q.on[l+2]) {
-        const ghost = collapse==='ghost', crack = collapse==='crack';
-        if (collapse === 'fold') {
+        const ghost = collapse==='ghost', chain = collapse==='chain', crack = collapse==='crack' || chain;
+        if (collapse === 'domino') {
+          const f = smooth((13-dist-abs(l-q.edge)*.9)/3);
+          if (f >= 1) continue;
+          rz = Math.sign(q.edge)*f*PI*.72;
+          x += Math.sign(q.edge)*(.5-.5*cos(rz));
+          y += .5*abs(sin(rz))-2*f*f*f;
+        } else if (collapse === 'fold') {
           const f = smooth((12-(q.hinge-G.z))/5);
           if (f >= 1) continue;
           // 舞台の手前を軸に、2行を一枚の紙として立ち上げてめくる。
@@ -378,7 +391,7 @@ function tick(dt) {
           rx = PI*f; y += arm*sin(rx) - 3*smooth((f-.57)/.43);
           z = -hinge-arm*cos(rx);
         } else {
-          const start = ghost ? 4.6 : 9, duration = ghost ? 2.45 : 3;
+          const start = chain ? 1.9 - abs(l-q.source)*.4 : ghost ? 4.6 : 9, duration = chain ? 1.6 : ghost ? 2.45 : 3;
           const f = (start-dist)/duration;
           if (f>=1) continue;
           if (crack && dist<15) { k=4; rz=.025*sin(G.t*48+rn); }
@@ -410,6 +423,11 @@ function tick(dt) {
         } else if (l===q.today+sl) x -= sl*min(off,1);
         else if (q.double && l===q.today+2*sl) x -= sl*max(0,off-1);
       }
+      if (q.pause && dist>1) {
+        const f = smooth((dist-1)/4);
+        y += f*(1.1+.55*rn); rz += (rn-.5)*f*.65;
+      }
+      if (td && (q.ink || q.memory) && dist < (q.memory ? 7 : 4) && !q.got) k=0;
       if (night) {
         const edges = (!G.on(r,l-1)?1:0) + (!G.on(r-1,l)?2:0) +
           (!G.on(r,l+1)?4:0) + (!G.on(r+1,l)?8:0);
@@ -456,7 +474,7 @@ function tick(dt) {
   root.classList.toggle('vortex', !!G.revealed && escapeAge() < .32);
   const paper = mode === 'st' || mode === 're'; BG.setRGB(...(U.inv.value ? [K, K, K] : paper ? [1, 1, 1] : O)); sun.material.color.setRGB(...(U.inv.value || paper ? O : [1, 1, 1])); root.classList.toggle('paper', paper); /* 遊ぶとき以外は2025と同じ白 */ shd.material.opacity = U.inv.value ? .8 : .5; if (mode !== 'st') { const [m, d] = G.dateOf(G.day), a = m + 1 + '.' + d; if (mode !== 'rw' && G.after <= G.goAt && $('dt').textContent !== a) $('dt').textContent = a; disp += (G.score - disp) * min(1, dt * 16); $('sv').textContent = fmt(disp); $('mu').textContent = G.mul > 1 ? '×' + G.mul : ''; }
   const weekend = active && G.weekend(G.day);
-  const sub = [active && G.lap ? (G.lap+1)+'周目' : '', weekend ? (G.weekday(G.day) === 6 ? '土曜' : '日曜') : ''].filter(Boolean).join('  ');
+  const sub = [active && hard ? 'ハード' : '', active && G.lap ? (G.lap+1)+'周目' : '', weekend ? (G.weekday(G.day) === 6 ? '土曜' : '日曜') : ''].filter(Boolean).join('  ');
   if ($('dt').dataset.note !== sub) $('dt').dataset.note = sub;
   countdown();
   if (night) BG.lerp(nightColor,night);
@@ -473,8 +491,15 @@ addEventListener('pointermove', e => { if (!P || P.id !== e.pointerId || mode !=
 addEventListener('pointerup', e => { if (P && !P.u && mode === 'play') op('J', (performance.now() - P.t) / 1000); P = null; }); addEventListener('pointercancel', () => P = null); root.addEventListener('touchmove', e => e.preventDefault(), { passive:false }); root.addEventListener('contextmenu', e => e.preventDefault());
 root.addEventListener('wheel', e => { if (mode === 'play') e.preventDefault(); }, { passive:false });
 addEventListener('keydown', e => { if (!vis || e.target.closest && e.target.closest('input,textarea,button,a')) return; if (e.repeat) { if (mode === 'play') e.preventDefault(); return; } const k = e.key; if ([' ', 'Enter', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(k)) e.preventDefault(); if (mode !== 'play' || G.done) { if (k === ' ' || k === 'Enter') act(); return; } if (k === 'ArrowLeft' || k === 'a') op('L'); else if (k === 'ArrowRight' || k === 'd') op('R'); else if (k === ' ' || k === 'ArrowUp' || k === 'w') op('J'); else if (k === 'ArrowDown' || k === 's') op('D'); });
-/* タイトルはスタートボタンだけで始まる。ほかを押しても、キーでも始まらない */
-$('go').addEventListener('click', e => { e.currentTarget.blur(); if (mode === 'st') { Snd.init(); start(); } });
+for (const id of ['go','hard']) {
+  $(id).addEventListener('click', e => {
+    e.currentTarget.blur();
+    if (mode !== 'st' || PL) return;
+    hard = id === 'hard';
+    root.classList.toggle('hard', hard);
+    Snd.init(); start();
+  });
+}
 $('cm').addEventListener('click', e => { e.currentTarget.blur(); if (mode === 're') { Snd.init(); start(G.dateOf(G.day)[0],true); } }); $('snd').addEventListener('click', e => { Snd.init(); $('snd').setAttribute('aria-pressed', Snd.toggle()); e.currentTarget.blur(); }); document.addEventListener('visibilitychange', () => document.hidden || !vis ? Snd.sleep() : Snd.wake()); new ResizeObserver(size).observe(root); new IntersectionObserver(l => { vis = l[l.length - 1].intersectionRatio > .4; vis ? Snd.wake() : Snd.sleep(); }, { threshold:[0, .4, .6, 1] }).observe(root);
 (async () => { try { await document.fonts.load('700 80px "' + FL + '"', '0123456789'); } catch (e) {} mkSun(); mkTiles(); mkNut(); mkSh(); runners = RunnerFX(T,S,nut,sun); intro(); size(); $('st').classList.add('on'); const showBest = () => { best = bestOf(); $('sb').textContent = best ? 'ベスト ' + fmt(best) : '落ちる前に、' + targetYear() + 'へ'; }; showBest(); addEventListener('kurumi-best', showBest); const r0 = result; result = () => { act.t = performance.now(); r0(); };
   // 再現(持ち主が手元で見るとき。tools/replay-view.js が動かす)。区間 i の day 日目まで画面なしで進めて、そこから見せる。のせる処理は呼ばない
