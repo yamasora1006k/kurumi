@@ -95,6 +95,14 @@
   // 自動で外れたけれど、正しいと分かった記録の id。ここに足すと一覧に戻る
   const CLEARED = [];
 
+  // Firebaseの中の判定(tools/firebase/functions)が、点と操作が合わないと見つけた記録。hidden/auto の1件にまとまっているので、読み取りは1回だけ増える
+  const addFound = (items) => {
+    for (const [id, h] of Object.entries(items || {})) {
+      if (!h || CLEARED.includes(id) || HIDDEN.some((k) => k.id === id)) continue;
+      HIDDEN.push({ id, name: h.name, game: h.game, score: Number(h.score), best: 0, auto: true, found: true });
+    }
+  };
+
   // だれにも出せない記録か。まちがって外さないよう、完璧な自動プレイで測った上限より、だいぶゆるくしてある。
   // 上限ぎりぎりの記録や、周回数や時間までつじつまを合わせた記録は見つけられない(持ち主が見て HIDDEN に足す)
   const OPENED = Date.parse("2026-12-31T12:30:00+09:00"); // 2026のゲームを公開した時刻
@@ -116,7 +124,7 @@
     const best = new Map(), out = [], key = (d, name = d.name) => d.game + "/" + name;
     for (const d of [...all].sort((a, b) => (a.t ?? Infinity) - (b.t ?? Infinity))) {
       const known = HIDDEN.find((h) => h.id === d.id);
-      if (known && !known.auto) continue;
+      if (known && (!known.auto || known.found)) continue;
       if (!CLEARED.includes(d.id) && impossible(d, (name) => best.get(key(d, name)) || 0)) {
         if (!known) HIDDEN.push({ id: d.id, name: d.name, game: d.game, score: Number(d.score), best: 0, auto: true });
         continue;
@@ -166,6 +174,9 @@
     const base = seed && mine?.seed !== seed.seed ? seed : mine;
     try {
       const col = db.collection("ranking");
+      // 読めなくても、一覧は前に読めた分で出す
+      const finding = within(6000, db.collection("hidden").doc("auto").get())
+        .then((s) => (s.metadata?.fromCache ? null : s.data()?.items || {})).catch((e) => { console.warn(e); return null; });
       const last = base ? base.list.reduce((m, d) => Math.max(m, d.t || 0), 0) : 0;
       // 上限のとき、Firestoreは返事をしないまま待つことがあるので6秒で切る
       const snap = await within(6000, (last ? col.where("createdAt", ">=", firebase.firestore.Timestamp.fromMillis(last)) : col).get());
@@ -176,14 +187,16 @@
         const { name, score, game, from, sec, z01, createdAt } = doc.data();
         map.set(doc.id, { id: doc.id, name, score, game, from, sec, z01, t: createdAt?.toMillis?.() });
       }
-      const list = [...map.values()];
+      const list = [...map.values()], found = (await finding) || mine?.found || {};
+      addFound(found);
       try {
-        localStorage.setItem(KEPT, JSON.stringify({ seed: base?.seed, list }));
+        localStorage.setItem(KEPT, JSON.stringify({ seed: base?.seed, list, found }));
       } catch (e) {}
       return list;
     } catch (e) {
       if (!base) throw e;
       console.warn(e);
+      addFound(mine?.found);
       return base.list;
     }
   };
