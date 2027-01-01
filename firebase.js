@@ -83,10 +83,12 @@
   // 一覧に出さない記録。保存してあるデータは消さないので、ここから外せば元に戻る。best は、代わりに出るその人の最高点。
   // 本人の端末のベストを戻すのは name.js、ホームのお知らせは welcome.js
   const HIDDEN = [
-    { id: "xygGoV2suMfAE0RQdopg", name: "あおくん", game: "2026", score: 281252060, best: 22342970 },
+    { id: "xygGoV2suMfAE0RQdopg", name: "あおくん", game: "2026", score: 281252060, best: 5761830 },
     // この2件は、画面の操作を通さずに動かしたもの(replays に跳ぶ操作が残っていない)
-    { id: "4j4V6itVcSRtsXgBcztz", name: "あおくん", game: "2026", score: 22990050, best: 22342970 },
-    { id: "47i13YQ3ZkBMpwztSIR5", name: "あおくん", game: "2026", score: 38733830, best: 22342970 },
+    { id: "4j4V6itVcSRtsXgBcztz", name: "あおくん", game: "2026", score: 22990050, best: 5761830 },
+    { id: "47i13YQ3ZkBMpwztSIR5", name: "あおくん", game: "2026", score: 38733830, best: 5761830 },
+    // 持ち主の判断(操作を残す前の記録)
+    { id: "7iQDkW6igqE2batL0i2i", name: "あおくん", game: "2026", score: 22342970, best: 5761830 },
     { id: "mIgjbzBfIvX7cm1OB1FT", name: "😛", game: "2026", score: 1000058905980, best: 112860 }
   ];
 
