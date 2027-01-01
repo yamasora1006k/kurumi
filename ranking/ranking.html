@@ -4,19 +4,25 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Ranking</title>
-    <link rel="stylesheet" href="../ranking/ranking.css" />
+    <link rel="stylesheet" href="../ranking/ranking.css?v=20270102-rank" />
     <script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-app-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-analytics-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-firestore-compat.js"></script>
-    <script src="../firebase.js"></script>
+    <script src="../firebase.js?v=20270102-rank"></script>
   </head>
   <body>
     <a class="r-home" href="../home.html" aria-label="ホームへ！">
       <img src="../assets/imgs/home.png" alt="home" />
     </a>
-    <div class="r-tabs" role="group" aria-label="だれの記録を見るか">
-      <button type="button" data-tab="all" aria-pressed="true">みんな</button>
-      <button type="button" data-tab="me" aria-pressed="false">自分</button>
+    <div class="r-controls">
+      <div class="r-tabs" role="group" aria-label="ランキングのモード">
+        <button type="button" data-mode="normal" aria-pressed="true">通常</button>
+        <button type="button" data-mode="hard" aria-pressed="false">ハード</button>
+      </div>
+      <div class="r-tabs" role="group" aria-label="だれの記録を見るか">
+        <button type="button" data-tab="all" aria-pressed="true">みんな</button>
+        <button type="button" data-tab="me" aria-pressed="false">自分</button>
+      </div>
     </div>
     <main class="r-page">
       <section class="r-column">
@@ -29,7 +35,7 @@
       <section class="r-column">
         <div class="r-hint">＼ 移動できるよ ／</div>
         <a class="r-title-link" href="../2026/to2027.html">
-          <h2 class="r-title">To 2027ランキング</h2>
+          <h2 class="r-title" id="r-to-title">To 2027ランキング</h2>
         </a>
         <ul class="r-list" id="list-2026"></ul>
       </section>
@@ -49,6 +55,6 @@
       </section>
     </main>
 
-    <script src="../ranking/ranking.js"></script>
+    <script src="../ranking/ranking.js?v=20270102-rank"></script>
   </body>
 </html>

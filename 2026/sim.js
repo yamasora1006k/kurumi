@@ -28,6 +28,67 @@ const MON = [
   { gap:.75, len:[1, 2], rest:1, hole:.90, turn:.60, two:.10, slide:.5 },         // 11月 細くて穴が続く
   { gap:.70, len:[1, 3], rest:1, hole:.80, turn:.85, two:.25, slide:.55 },         // 12月 ぜんぶ
 ];
+// ハードは月ごとに日程を引き直す。月末の穴の前後と、ジャンプの間に着地できる日を残す。
+function hardSchedule(months, weekend, R) {
+  const pick = n => Math.floor(R() * n);
+  const take = list => list.splice(pick(list.length), 1)[0];
+  let start = 0;
+  return months.flatMap((length, m) => {
+    const month = m + 1, combo = month >= 6, rush = month >= 10;
+    const days = Array.from({length}, () => ({})), jumps = [];
+    const spacing = () => rush ? 2 + pick(2) : combo ? 2 + pick(3) : 3 + pick(3);
+    for (let i = m ? 1 + pick(3) : pick(3); i < length - 2; i += spacing()) {
+      days[i].gap = 1 + pick(month <= 2 ? 2 : 3);
+      jumps.push(i);
+    }
+    const types = ['chase'];
+    if (month >= 2) types.push('curve');
+    if (month >= 4) types.push('fold');
+    const bag = [];
+    for (const i of jumps) {
+      if (!bag.length) bag.push(...types);
+      days[i].type = take(bag);
+    }
+    // 日付間の足場を使う仕掛け。横に広い平日に崩落用の場所を優先確保。
+    const flat = days.slice(0, -2).filter(q => !q.gap);
+    const effects = [];
+    if (month >= 3) effects.push('domino');
+    if (month >= 4) effects.push('chain');
+    if (month >= 5) effects.push('pause','ink');
+    for (let k = 0; k < (rush ? 3 : 2); k++) {
+      for (const effect of effects) {
+        if (!flat.length) break;
+        const wide = flat.filter(q => !weekend(start + days.indexOf(q)));
+        const q = (effect === 'domino' || effect === 'chain') && wide.length ? take(wide) : flat[pick(flat.length)];
+        flat.splice(flat.indexOf(q), 1);
+        q.effect = effect;
+      }
+    }
+    if (month >= 5) {
+      const light = jumps.filter(i => days[i].type !== 'fold');
+      for (let k = 0; k < (rush ? 3 : combo ? 2 : 1) && light.length; k++) {
+        const from = take(light);
+        for (const q of days.slice(from, from + 4)) q.low = true;
+      }
+    }
+    if (combo) {
+      for (let k = 0; k < (rush ? 2 : 1); k++) {
+        const from = k * 14 + pick(rush ? 7 : length - 7);
+        const zone = days.slice(from, from + (rush ? 7 : 5));
+        for (const q of zone) q.dark = true;
+        const visible = zone.filter(q => q.effect !== 'ink');
+        for (let j = 0; j < (rush ? 3 : 2) && visible.length; j++) take(visible).memory = true;
+      }
+    }
+    const ghost = pick(16), crack = pick(11);
+    days.forEach((q,i) => {
+      q.ghost = month >= 3 && (combo || !q.effect && !q.gap) && (i + ghost) % 16 < (rush ? 12 : 8);
+      q.crack = (combo || !q.ghost && !q.effect && !q.gap) && (i + crack) % 11 < (rush ? 7 : 4);
+    });
+    start += length;
+    return days;
+  });
+}
 /* o: year=走る西暦、m=始める月(0〜11) lap=何周目か(0から)。周をまたぐときは点数なども渡す */
 function Sim(seed, o = {}) {
   const calendar = calendarFor(o.year), { months:MD, days:DAYS, dateOf } = calendar;
@@ -40,6 +101,7 @@ function Sim(seed, o = {}) {
   if (hard) calendar.weekend = d => d >= 0 && d < DAYS-1 && [0,6].includes(calendar.weekday(d));
   const D0 = MD.slice(0, o.m || 0).reduce((a, b) => a + b, 0), LAP = o.lap || 0;
   let s = seed >>> 0 || 1; const R = () => { s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+  const hardDays = hard ? hardSchedule(MD, calendar.weekend, R) : null;
   const G = Object.assign({ hard, rows:[], ev:[], z:LEAD + D0 * 4 - 6.5, x:0, lane:0, from:0, k:1, y:0, air:-1, fast:0, v:5.2, t:0, score:0, mul:1, best:1, streak:0, got:0, z01:0, lead:5.5, day:D0, lap:LAP, dead:0, done:0, hang:0, buf:0, after:0, goAt:.6, END:LEAD + (DAYS - 1) * 4 }, o.keep, calendar);
   const trackLength = (G.END + 1) * 2;
   G.track = o.track?.length === trackLength ? o.track : new Float32Array(trackLength).fill(NaN);
@@ -48,23 +110,18 @@ function Sim(seed, o = {}) {
   function beat() {
     const b = LEAD + d * 4, n = d - D0, [m] = dateOf(d), M = hard ? MON[11] : MON[m], pre = d === DAYS - 2 || dateOf(d + 1)[1] === 1; for (let i = 0; i < 9; i++) row(b + i); row(b).today = p; for (let i = 0; i < 4; i++) row(b + i).day = d; const old = p; K(b, p);
     let gap = pre || n === 4 || n > 5 && cool >= (LAP ? 1 : M.rest) && R() < M.gap + Math.min(LAP, 5) * .085; if (!pre && (d === DAYS - 3 || dateOf(d + 2)[1] === 1)) gap = false;
-    // 1月1日から追撃。毎月前半で全種類を出し、後半の穴は種ごとに変える。
-    if (hard) {
-      const day = dateOf(d)[1];
-      if (day <= 23) gap = n===0 || [4,7,10,14,18,22].includes(day);
-      else if (!pre && cool>=1 && day<=25) gap = R()<.72;
-    }
+    if (hard) gap = pre || !!hardDays[d].gap;
     if (!hard && n < 4) { if (n) p += R() < .5 && p > -2 || p > 1 ? -1 : 1; for (let i = 0; i < 9; i++) K(b + i, p); }
-    else if (gap) { const len = hard && dateOf(d)[1]<=23 ? 2 : d === DAYS - 2 ? 2 : d < 13 && !LAP ? 1 : M.len[0] + (R() * (M.len[1] - M.len[0] + 1) | 0), full = pre || n === 4 || R() < .4 + m * .03; row(b).gap = len; for (let i = 1; i <= len; i++) for (let l = -2; l <= 2; l++) if (full || l === p || R() < .45) row(b + i).on[l + 2] = 0; for (let i = len + 1; i < 9; i++) K(b + i, p); cool = 0; }
+    else if (gap) { const len = hard ? pre ? 2 : hardDays[d].gap : d === DAYS - 2 ? 2 : d < 13 && !LAP ? 1 : M.len[0] + (R() * (M.len[1] - M.len[0] + 1) | 0), full = pre || n === 4 || R() < .4 + m * .03; row(b).gap = len; for (let i = 1; i <= len; i++) for (let l = -2; l <= 2; l++) if (full || l === p || R() < .45) row(b + i).on[l + 2] = 0; for (let i = len + 1; i < 9; i++) K(b + i, p); cool = 0; }
     else { cool++; if (R() < M.turn) { let st = R() < M.two ? 2 : 1, dir = M.way ? way * M.way : R() < .5 ? -1 : 1; if (Math.abs(p + dir * st) > 2) dir = -dir; if (Math.abs(p + dir * st) > 2) st = 1; p += dir * st; way = dir; } for (let i = 0; i < 4; i++) for (let l = Math.min(old, p); l <= Math.max(old, p); l++) K(b + i, l); for (let i = 3; i < 6; i++) K(b + i, p); }
     if (n > 3 && !gap) for (let l = -2; l <= 2; l++) if (R() < M.hole) { const a = 1 + (R() * 3 | 0), n = 2 + (R() * 3 | 0); for (let i = 0; i < n; i++) if (b + a + i < G.END && !pre) cut(b + a + i, l); }
     // 動く黒いマス: sl=動く前にいる側。止まる所が本当の位置なので、足元の床は途中で変わらない。つられて元の側へ行っても落ちないよう、そこにも床を残す
-    if ((hard || n > 5) && !gap && !pre && R() < M.slide) { const a = R() < .5 ? -1 : 1; const e = row(b).sl = Math.abs(old + a) > 2 ? -a : a; for (let i = -3; i <= 0; i++) if (row(b + i).on[old + 2]) row(b + i).on[old + e + 2] = 1; }
+    if ((hard ? n > 0 : n > 5) && !gap && !pre && R() < M.slide) { const a = R() < .5 ? -1 : 1; const e = row(b).sl = Math.abs(old + a) > 2 ? -a : a; for (let i = -3; i <= 0; i++) if (row(b + i).on[old + 2]) row(b + i).on[old + e + 2] = 1; }
     d++;
   }
   // 12/31(END行から先)は道を作らない。全部の列が残る
   while (d < DAYS - 1) beat();
-  calendarCourse(G, D0, o.previous);
+  calendarCourse(G, D0, o.previous, hardDays);
   G.need = row;
   G.on = (r, l) => r < 0 || G.need(r).on[l + 2]; 
   // まだ動いていない分(1=動く前 0=止まった)
@@ -103,7 +160,7 @@ function Sim(seed, o = {}) {
 
 /* 1周目は土日と10月からの空中カーブ。以降は既に覚えた動きを残して重ねる。
    元の道を作った後に反映し、画面の広さ・先読み量・前周の操作で乱数列を変えない。 */
-function calendarCourse(g, start, previous) {
+function calendarCourse(g, start, previous, hardDays) {
   const { hard, rows, weekend, dateOf } = g, end = g.days - 1;
   const lap = hard ? 4 : g.lap; // 仕掛けの強さだけ上げる。表示の周数は実際のまま。
   const at = d => rows[LEAD + d * 4];
@@ -147,21 +204,24 @@ function calendarCourse(g, start, previous) {
     const b = LEAD + d * 4, q = rows[b], next = at(d + 1), p = q.today;
     const [m, day] = dateOf(d), n = d - start, width = radius(d);
     const ready = (hard || n >= 6) && d < end - 3;
-    const ghost = ready && lap >= 1 && (hard || m >= 2) && (day - 1) % 16 < (lap >= 3 ? 9 : 6);
-    const cracks = ready && lap >= 1 && (hard || m >= 8) && (day + m) % 11 < 4;
-    const low = ready && lap >= 3 && (hard ? day>=13 && day<=16 : m === 3 || m === 7 || m === 10 || lap >= 4 && m === 11);
-    const dark = ready && lap >= 2 && (hard || m >= 6) && day >= 18 && day <= (lap >= 4 ? 24 : 21);
-    const feature = ready && lap && q.gap && (hard ? day !== 7 && day !== 22 : d - lastFeature >= Math.max(3, 7 - lap));
-    const fold = feature && q.gap >= 2 && (hard ? day===4 || day===18 : m >= 5 && (day + m) % 3 !== 0);
+    const plan = hardDays?.[d];
+    const ghost = ready && lap >= 1 && (hard ? plan.ghost : m >= 2 && (day - 1) % 16 < (lap >= 3 ? 9 : 6));
+    const cracks = ready && lap >= 1 && (hard ? plan.crack : m >= 8 && (day + m) % 11 < 4);
+    const low = ready && lap >= 3 && (hard ? plan.low : m === 3 || m === 7 || m === 10 || lap >= 4 && m === 11);
+    const dark = ready && lap >= 2 && (hard ? plan.dark : m >= 6 && day >= 18 && day <= (lap >= 4 ? 24 : 21));
+    const feature = ready && lap && q.gap && (hard ? plan.type !== 'curve' : d - lastFeature >= Math.max(3, 7 - lap));
+    const fold = feature && (hard ? plan.type === 'fold' : q.gap >= 2 && m >= 5 && (day + m) % 3 !== 0);
     if (feature) lastFeature = d;
 
     // 既存の穴を利用。次の日付を対岸へ移し、着地の直後に無理な折り返しを作らない。
-    if (ready && q.gap && (hard ? day===7 || day>=23 && d-lastCurve>=7 : m >= (lap ? 1 : 9) && d - lastCurve >= (lap ? 7 : 10))
-        && !fold && !dark && (lap || q.gap >= 2)) {
+    if (ready && q.gap && (hard ? plan.type === 'curve' : m >= (lap ? 1 : 9) && d - lastCurve >= (lap ? 7 : 10))
+        && !fold && (hard || !dark) && (lap || q.gap >= 2)) {
       const limit = Math.min(width, radius(d + 1));
       const dist = lap >= 2 && !weekend(d) && day % 2 ? 2 : 1;
       const sign = p > 0 || p === 0 && day % 2 ? -1 : 1;
-      for (const dest of [p + dist * sign, p - dist * sign]) {
+      const targets = [p + dist * sign, p - dist * sign];
+      if (hard && dist === 2) targets.push(p + sign, p - sign);
+      for (const dest of targets) {
         if (Math.abs(dest) > limit || Math.abs(at(d + 2).today - dest) > 2) continue;
         next.today = dest;
         next.curve = true;
@@ -187,23 +247,23 @@ function calendarCourse(g, start, previous) {
     // 横列シャッフルは足場ごと、2段移動は黒い日付だけ。移動が重ならないように間隔をあける。
     const shiftLimit = Math.min(width, radius(d - 1));
     if (q.sl && Math.abs(p + q.sl) > shiftLimit) q.sl = -q.sl;
-    if (ready && lap && (hard ? ![6,16].includes(day) : m >= 1) && !q.curve && !q.gap && !dark &&
-        !weekend(d - 1) && width === 2 && d - lastShift >= (hard ? 4 : Math.max(5, 10 - lap))) {
+    if (n > 0 && ready && lap && (hard ? m >= 1 && plan.effect !== 'ink' && !plan.memory && (m >= 5 || !plan.effect) : m >= 1) && !q.curve && !q.gap && (!dark || hard && m >= 9) &&
+        !weekend(d - 1) && width === 2 && d - lastShift >= (hard ? (m >= 9 ? 2 : m >= 5 ? 4 : 5) : Math.max(5, 10 - lap))) {
       lastShift = d;
       const dir = p > 0 ? -1 : p < 0 ? 1 : day % 2 ? 1 : -1;
       q.sl = dir;
-      if (hard ? shifts++ % 2 : lap >= 2 && (day + m) % 2) q.double = true;
+      if (hard ? m >= 3 && shifts++ % 2 : lap >= 2 && (day + m) % 2) q.double = true;
       else q.shuffle = true;
     }
     if (hard && ready) {
-      q.ink = day===6 || day===16;
-      q.memory = day===20 || day===21;
+      q.ink = plan.effect === 'ink';
+      q.memory = !!plan.memory;
       if (q.ink || q.memory) q.sl = 0;
     }
     const lo = Math.min(p, to), hi = Math.max(p, to);
     for (let j = 0; j < 4; j++) {
       const r = b + j, a = rows[r], hole = q.gap && j && j <= q.gap;
-      if (hard && ready && (day===12 || day===17) && j>0) a.pause = true;
+      if (hard && ready && plan.effect === 'pause' && j>0) a.pause = true;
       if (ghost) a.ghost = true;
       if (dark) a.dark = true;
       if (low) a.low = true;
@@ -224,10 +284,10 @@ function calendarCourse(g, start, previous) {
       const old = ghost && replay(r);
       for (let l = -width; l <= width; l++) {
         if (l >= left && l <= right || q.shuffle && !j) continue;
-        if (hard && ready && (day===3 || day===15) && j>0) {
+        if (hard && ready && plan.effect === 'domino' && j>0) {
           a.edge = p>0 ? -2 : 2;
           remove(a,l,'domino');
-        } else if (hard && ready && (day===11 || day===23) && j>0) {
+        } else if (hard && ready && plan.effect === 'chain' && j>0) {
           a.source = p;
           a.on[l+2] = 1;
           (q.chain ||= []).push([a,l]);

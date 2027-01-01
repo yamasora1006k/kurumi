@@ -77,7 +77,7 @@ const Name = (() => {
   const sync = async (name, game) => { try { const best = Math.max(0, ...(await wait(window.firebaseGetRanking(game, Infinity))).filter(d => d.name === name).map(d => Number(d.score) || 0)), k = 'sent.' + key({ name, game }); unhide(); if (best > Number(lget(k))) lset(k, best); } catch (e) { console.warn(e); } dispatchEvent(new Event('kurumi-best')); };
   /* ゲームの画面に出す「ベスト」(2026の2つ)。名前ごとに端末に残し(top.)、ランキングにある最高点(sent.)の方が高ければそちら。だから端末が変わっても戻る。sync が終わると kurumi-best を投げる。
      名前がないうちの分は best と tower に入っていて、名前ができたらその人のものにする */
-  const PLAIN = { '2026':'best', '2026tower':'tower' }; let undo = null;
+  const PLAIN = { '2026':'best', '2026hard':'hardBest', '2026tower':'tower' }; let undo = null;
   const best = game => { const n = cget(NAME), g = Number(lget(PLAIN[game])); if (!n) return g; const k = key({ name:n, game }); if (g > 0) { lset('top.' + k, Math.max(g, Number(lget('top.' + k)))); lset(PLAIN[game], ''); } return Math.max(Number(lget('top.' + k)), Number(lget('sent.' + k))); };
   const setBest = (game, score) => { const n = cget(NAME); undo = { game, name:n, score, old:best(game) }; lset(n ? 'top.' + key({ name:n, game }) : PLAIN[game], score); };
   // ゲームの結果で友達の名前に変えたとき。いまの点は、前の人のベストから外して友達のものにする
@@ -88,7 +88,7 @@ const Name = (() => {
   const relog = (from, to, one) => { let hit = false; lset('log', JSON.stringify(logs().map(r => r.n !== from || one && (hit || r.g !== one.game || r.s !== one.score) ? r : (hit = true, { ...r, n:to })))); };
   /* 名前を変えたとき、それまでの最高点を新しい名前に引きつぐ(前の名前は from に残し、一覧から外す)。
      新しく登録した名前か、この端末で前に使っていた自分の名前(mine)へ変えたときだけ。ほかの登録済みの名前なら、別の人に代わったとみてうつさない */
-  const GAMES = ['2026', '2026tower', '2025', 'KurumiChoice'];
+  const GAMES = ['2026', '2026hard', '2026tower', '2025', 'KurumiChoice'];
   const move = async (from, to, fresh) => { if (!from || from === to) return; let mine = []; try { mine = JSON.parse(lget('mine') || '[]'); } catch (e) {} if (!mine.includes(from)) mine = [from]; if (!fresh && !mine.includes(to)) return;
     const best = await Promise.all(GAMES.map(async game => { try { return Math.max(0, ...(await wait(window.firebaseGetRanking(game, Infinity))).filter(d => d.name === from).map(d => Number(d.score) || 0)); } catch (e) { console.warn(e); return Number(lget('sent.' + key({ name:from, game }))); } }));
     cset(NAME, to); relog(from, to); lset('mine', JSON.stringify([...new Set([...mine, to])]));

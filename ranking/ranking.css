@@ -238,11 +238,21 @@ body {
 }
 
 /* みんなの記録と、自分の記録の切り替え */
-.r-tabs {
+.r-controls {
   position: absolute;
   top: 14px;
   right: 18px;
   z-index: 10;
+  display: flex;
+  gap: 10px;
+}
+.is-hard .r-page { grid-template-columns: 1fr; padding-inline: 24px; }
+@media (max-width: 410px) {
+  .r-controls { right: 8px; gap: 6px; }
+  .r-controls .r-tabs button { padding-inline: clamp(6px, 3.5vw - 5px, 10px); }
+  .r-home { left: 4px; top: 9px; }
+}
+.r-tabs {
   display: flex;
   border: 2px solid var(--ink);
   border-radius: 12px;

@@ -75,7 +75,7 @@
 #y2026 #hardNote {position:absolute;top:calc(100% + 8px);right:0;width:calc(50% - 5px);font-size:11px;line-height:1.4}
 #y2026 #modesBack {display:none;color:inherit;font-size:14px;pointer-events:auto;margin-top:22px}
 #y2026.hard #modesBack {display:block}
-#y2026.hard #re #sa,#y2026.hard #re #ra {display:none}
+@media (max-height:450px) { #y2026.hard #modesBack {margin-top:6px} }
 @media (max-width:410px) {
   #y2026.roll:has(#st.on) :is(#snd,#rkb) {bottom:calc(99px + env(safe-area-inset-bottom))}
 }

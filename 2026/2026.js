@@ -112,10 +112,12 @@ function reward() {
 }
 /* 操作の記録(replay.js)。どの端末でも同じ結果に再現できるよう、ルールは決まった細かさ(STEP)で進める。古いページが残っていて replay.js がなくても遊べる */
 const STEP = 1 / 240, hasRec = typeof Replay !== 'undefined', rec = hasRec && Replay.Recorder(), PL = hasRec && window.REPLAY ? Replay.Player(window.REPLAY.data) : null; let acc = 0, speed = 1;
-const op = (k, back = 0) => { if (PL || G.dead || G.done) return; const ms = Math.round(min(.1, back) * 1000); if (rec && !hard) rec.add(k, ms); if (k === 'L') G.move(-1); else if (k === 'R') G.move(1); else if (k === 'D') G.drop(); else G.jump(ms / 1000); };
+const op = (k, back = 0) => { if (PL || G.dead || G.done) return; const ms = Math.round(min(.1, back) * 1000); if (rec) rec.add(k, ms); if (k === 'L') G.move(-1); else if (k === 'R') G.move(1); else if (k === 'D') G.drop(); else G.jump(ms / 1000); };
 /* 状態 */
-let hard = false;
-let G, mode = 'st', fz = 0, kick = 0, shake = 0, sq = 0, roll = 0, fall = {}, camX = 0, last = 0, deadT = 0, fy = 0, tut = 0, vy = 0, disp = 0, cel = 0; const mem = { get:k => { try { return +localStorage.getItem('k001.' + k) || 0; } catch (e) { return 0; } }, set:(k, v) => { try { localStorage.setItem('k001.' + k, v); } catch (e) {} } }; const bestOf = () => Name.best ? Name.best('2026') : mem.get('best'); let best = bestOf(), bestR = mem.get('row'); tut = mem.get('tut');
+let hard = PL?.segs[0]?.hard || false;
+const gameKey = () => hard ? '2026hard' : '2026';
+const bestKey = () => hard ? 'hardBest' : 'best';
+let G, mode = 'st', fz = 0, kick = 0, shake = 0, sq = 0, roll = 0, fall = {}, camX = 0, last = 0, deadT = 0, fy = 0, tut = 0, vy = 0, disp = 0, cel = 0; const mem = { get:k => { try { return +localStorage.getItem('k001.' + k) || 0; } catch (e) { return 0; } }, set:(k, v) => { try { localStorage.setItem('k001.' + k, v); } catch (e) {} } }; const bestOf = () => Name.best ? Name.best(gameKey()) : mem.get(bestKey()); let best = bestOf(), bestR = mem.get('row'); tut = mem.get('tut');
 const hint = t => { $('hint').innerHTML = t ? '<span>' + t + '</span>' : ''; }, pulse = (e, c) => { e.classList.remove(c); void e.offsetWidth; e.classList.add(c); }, touch = matchMedia('(pointer:coarse)').matches;
 const begin = () => { Rank.close(); $('st').classList.remove('on'); $('re').classList.remove('on'); $('z').classList.remove('on'); $('snd').style.display = 'none'; root.classList.add('playing'); hint(''); };
 function start(m = 0, resume = false) {
@@ -130,11 +132,14 @@ function start(m = 0, resume = false) {
   }
 }
 function result() { resetFX(); mode = 're'; root.classList.remove('playing'); const s = Math.round(G.score), nb = s > best, [m, d] = G.dateOf(G.day); $('rw').textContent = (G.lap ? G.lap + 1 + '周目 ' : '') + (G.dead === 2 ? m + 1 + '.' + d + ' に置いていかれた' : m + 1 + '.' + d + ' で落ちた'); $('cm').textContent = m + 1 + '月から'; $('cm').style.display = m || G.lap ? '' : 'none'; $('rs').textContent = fmt(s); $('rs').style.fontSize = min(84, 500 / fmt(s).length) + 'px';
-  if (hard) {
-    $('rb').textContent = 'ハード　ランキング対象外';
-  } else {
-    $('rb').textContent = nb ? best ? '自己ベスト +' + fmt(s - best) : '自己ベスト' : 'ベストまで あと ' + fmt(best - s); Rank.result(s, { laps:G.lap + 1, z01:G.z01, sec:Math.round(G.t), rec:rec ? rec.text() : '' }); if (nb) { fx.record(Snd.record()); best = s; if (Name.setBest) Name.setBest('2026', s); else mem.set('best', s); } const far = G.lap ? G.END : floor(G.z); if (far > bestR) { bestR = far; mem.set('row', bestR); }
+  $('rb').textContent = (hard ? 'ハード　' : '') + (nb ? best ? '自己ベスト +' + fmt(s - best) : '自己ベスト' : 'ベストまで あと ' + fmt(best - s));
+  Rank.result(s, { laps:G.lap + 1, z01:G.z01, sec:Math.round(G.t), rec:rec ? rec.text() : '' });
+  if (nb) {
+    fx.record(Snd.record()); best = s;
+    if (Name.setBest) Name.setBest(gameKey(), s); else mem.set(bestKey(), s);
   }
+  const far = G.lap ? G.END : floor(G.z);
+  if (!hard && far > bestR) { bestR = far; mem.set('row', bestR); }
   hint(''); $('re').classList.add('on'); $('snd').style.display = ''; }
 function events() { for (const e of G.ev) { if (e.k === 'today') {
     const clock = Snd.today(G.streak);
@@ -228,7 +233,7 @@ function rewind(o, from, dur) {
   else {
     const seed = (random() * 1e9) | 0;
     G = Sim(seed, { ...o, hard });
-    if (rec && !hard) rec.begin(o.keep ? 'n' : 'lap' in o ? 'r' : 'f', seed, o.m || 0, o.lap || 0, G.year);
+    if (rec) rec.begin(o.keep ? 'n' : 'lap' in o ? 'r' : 'f', seed, o.m || 0, o.lap || 0, G.year, hard);
   }
   // 年をまたいで巻き戻すときも、平年・うるう年のどちらでも12/31から始める。
   RW = { t:0, from:fromEnd ? G.days - 1 : min(from, G.days - 1), to:G.day, z:G.z, dur };
@@ -350,7 +355,7 @@ function frame(now) {
   requestAnimationFrame(frame); if (!vis) { last = now; return; } let dt = min(.05, (now - last) / 1000 || 0); last = now; for (let i = 0; i < speed; i++) tick(dt); }
 function tick(dt) {
   let g = dt; if (fz > 0) { fz -= dt; g = dt * .03; if (fz <= 0) { U.inv.value = 0; root.classList.remove('iv'); } }
-  if (mode === 'rw') rwTick(dt); else if (mode !== 'st') { for (acc += g; acc >= STEP; acc -= STEP) if (PL && !G.intro) PL.step(); else { G.step(STEP); if (rec && !hard) rec.step(); } events(); if (G.done) party(g); if (G.dead) { deadT += g; if (G.dead) { vy -= 26 * g; fy += vy * g; } if (deadT > .55 && mode === 'play') result(); } if (!(tut & 2) && mode === 'play' && G.air < 0) { let a = 0; for (let i = 1; i < 6; i++) if (!G.on(floor(G.z) + i, G.lane)) a = 1; if (a && G.z > 20) hint(touch ? '穴は、上にスワイプでジャンプ' : '穴は、スペースでジャンプ'); } }
+  if (mode === 'rw') rwTick(dt); else if (mode !== 'st') { for (acc += g; acc >= STEP; acc -= STEP) if (PL && !G.intro) PL.step(); else { G.step(STEP); if (rec) rec.step(); } events(); if (G.done) party(g); if (G.dead) { deadT += g; if (G.dead) { vy -= 26 * g; fy += vy * g; } if (deadT > .55 && mode === 'play') result(); } if (!(tut & 2) && mode === 'play' && G.air < 0) { let a = 0; for (let i = 1; i < 6; i++) if (!G.on(floor(G.z) + i, G.lane)) a = 1; if (a && G.z > 20) hint(touch ? '穴は、上にスワイプでジャンプ' : '穴は、スペースでジャンプ'); } }
   // 日付のマス。1歩に満たない分は、描く間だけ先へ進めておく(なめらかに見せるため)
   const z0 = G.z; if (mode === 'play' && !G.dead) G.z += acc * G.v;
   const zr = floor(G.z), ny = G.after * 2.4, flee = G.fl ? min(1, escapeAge() / .6) : 0;
@@ -497,6 +502,11 @@ for (const id of ['go','hard']) {
     if (mode !== 'st' || PL) return;
     hard = id === 'hard';
     root.classList.toggle('hard', hard);
+    if (hard) {
+      Rank.setGame(gameKey());
+      best = bestOf();
+      $('rkb').href = '../ranking/ranking.html?mode=hard';
+    }
     Snd.init(); start();
   });
 }

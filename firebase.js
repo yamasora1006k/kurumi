@@ -111,7 +111,7 @@
   const impossible = (d, bestOf) => {
     const score = Number(d.score), sec = Number(d.sec), z01 = Number(d.z01);
     if (!Number.isFinite(score)) return true;
-    if (d.game !== "2026") return score > (LIMIT[d.game] ?? Infinity);
+    if (!["2026", "2026hard"].includes(d.game)) return score > (LIMIT[d.game] ?? Infinity);
     // 引きついだ点は、前の名前の最高点まで
     if (d.from) return score > bestOf(d.from);
     // 開いたままの古いページからは、周回数などがつかずに届く。人の最高の2倍あまりまでは、そのまま出す

@@ -11,7 +11,7 @@
   // 自動で外した記録(firebase.js の impossible)は、ランキングを読むと HIDDEN に入る。名前がある人だけ読む
   const check = async () => { notice(); if (!Name.get()) return; try { await window.firebaseGetRanking('2026', 1); notice(); } catch (e) { console.warn(e); } };
   // 記録を非表示にした人(firebase.js の HIDDEN)にだけ、ホームでお知らせを出す。閉じたら、その端末ではもう出さない。閉じた時刻は plays に残す(kind は notice、点数は非表示にした記録のもの)
-  const GAMES = { '2026':'To 2027', '2026tower':'つめ！宇都宮來美', KurumiChoice:'來選別', 2025:'2025' };
+  const GAMES = { '2026':'To 2027', '2026hard':'To 2027 ハード', '2026tower':'つめ！宇都宮來美', KurumiChoice:'來選別', 2025:'2025' };
   const notice = () => { let h; try { h = (window.firebaseHidden || []).find(h => h.name === Name.get() && !localStorage.getItem('k001.notice.' + h.id)); } catch (e) {} if (!h) return; const k = 'k001.notice.' + h.id;
     const n = v => v.toLocaleString('en-US');
     Name.notice?.(`${GAMES[h.game]}の${n(h.score)}点の記録は、違反している可能性があると検出されたため、非表示になりました。${h.best ? `いまは${n(h.best)}点の記録が出ています。` : ''}異議がある場合は、山口空に連絡してください。`,
